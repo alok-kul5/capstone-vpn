@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7.x (no adaptive icons): the same mark on a rounded navy square. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="32" android:viewportHeight="32">
+    <path android:pathData="M11,1h10a10,10 0,0 1,10 10v10a10,10 0,0 1,-10 10h-10a10,10 0,0 1,-10 -10v-10a10,10 0,0 1,10 -10z"
+        android:fillColor="#14213D" />
+    <path android:pathData="M21.5,10.2a8,8 0,1 0,0 11.6"
+        android:strokeColor="#FF9B2F" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M16,16m-2.8,0a2.8,2.8 0,1 1,5.6 0a2.8,2.8 0,1 1,-5.6 0"
+        android:fillColor="#FFC54D" />
+</vector>

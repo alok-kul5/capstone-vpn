@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CapstoneVPN Gateway</title>
+<link rel="stylesheet" href="/ui/theme.css">
+<link rel="stylesheet" href="/ui/dashboard/dashboard.css">
+</head>
+<body data-health="loading">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="3"/><circle cx="9" cy="12" r="2.2"/><path d="M14 10h3.5M14 14h3.5"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="5.5" width="15" height="10" rx="2"/><path d="M2.5 18.5h19"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.3 2.9 8 7 9.5 4.1-1.5 7-5.2 7-9.5V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.5 10" stroke-linecap="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v5.5"/><circle cx="12" cy="16.8" r=".7" fill="currentColor"/><path d="M10.3 3.9 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".7" fill="currentColor"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol>
+    <symbol id="i-brain" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.5a3 3 0 0 0-3 3 3 3 0 0 0-2 5.2A3 3 0 0 0 6.5 17 3 3 0 0 0 12 18V6a2.5 2.5 0 0 0-3-1.5Z"/><path d="M15 4.5a3 3 0 0 1 3 3 3 3 0 0 1 2 5.2 3 3 0 0 1-2.5 4.3A3 3 0 0 1 12 18"/></symbol>
+    <symbol id="i-drop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
+  </defs>
+</svg>
+
+<div class="world" aria-hidden="true"><i class="d1"></i><i class="d2"></i><i class="d3"></i></div>
+
+<div class="page">
+  <div class="fixture-strip" id="fixtureStrip" hidden>Fixture data: recorded copies for development, not the live gateway</div>
+
+  <header class="top">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="10" fill="#14213d"/>
+        <path d="M21.5 10.2a8 8 0 1 0 0 11.6" fill="none" stroke="#ff9b2f" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="16" cy="16" r="2.8" fill="#ffc54d"/>
+      </svg>
+      <div><div class="brand-name">CapstoneVPN</div><div class="brand-sub">Pi gateway &middot; read-only dashboard</div></div>
+    </div>
+    <div class="top-right">
+      <span class="chip" id="liveChip"><span class="dot"></span><span id="liveText">Loading</span></span>
+      <span class="chip" id="updatedChip">&mdash;</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <!-- hero -->
+    <section class="hero" data-stagger>
+      <div class="hero-left">
+        <span class="hero-label" id="heroLabel">Gateway</span>
+        <h1 class="hero-title" id="heroTitle">&mdash;</h1>
+        <div class="hero-stats">
+          <div><span class="hs-v num" id="hsPeers">&mdash;</span><span class="hs-l">active peers</span></div>
+          <div><span class="hs-v num" id="hsUptime">&mdash;</span><span class="hs-l">server uptime</span></div>
+          <div><span class="hs-v num" id="hsPps">&mdash;</span><span class="hs-l">packets / s</span></div>
+        </div>
+        <div class="facts" id="facts"></div>
+      </div>
+      <div class="hero-blob" id="heroBlob">
+        <div class="readout"><span class="readout-v num" id="mbps">&mdash;</span><span class="readout-u">Mb/s</span></div>
+      </div>
+    </section>
+
+    <!-- topology -->
+    <section class="card path" data-stagger>
+      <div class="card-head"><div class="card-title"><span class="icon-bubble"><svg><use href="#i-pulse"/></svg></span>Live path</div><span class="muted small">particles follow real packets</span></div>
+      <div class="topo" id="topology"></div>
+    </section>
+
+    <!-- throughput -->
+    <section class="card tput" data-stagger>
+      <div class="card-head">
+        <div class="card-title">Throughput <span class="muted small">(tunnel, both directions)</span></div>
+        <div class="legend"><span><i style="background:var(--rx)"></i>From clients</span><span><i style="background:var(--tx)"></i>To clients</span></div>
+      </div>
+      <div class="tp-nums">
+        <div><span class="stat-label">From clients</span><span class="stat-value"><span id="rxRate">&mdash;</span><span class="unit">Mb/s</span></span></div>
+        <div><span class="stat-label">To clients</span><span class="stat-value"><span id="txRate">&mdash;</span><span class="unit">Mb/s</span></span></div>
+        <div class="right"><span class="stat-label">Since server start</span><span class="tot num"><span id="rxTot">&mdash;</span> / <span id="txTot">&mdash;</span></span></div>
+      </div>
+      <div class="chart-box" id="tpChart"></div>
+    </section>
+
+    <!-- clients -->
+    <section class="card clients" data-stagger>
+      <div class="card-head"><div class="card-title"><span class="icon-bubble"><svg><use href="#i-laptop"/></svg></span>Authorised peers</div><span class="muted small" id="peerCount">&mdash;</span></div>
+      <div class="client-list" id="clients"></div>
+    </section>
+
+    <!-- security timeline -->
+    <section class="card events" data-stagger>
+      <div class="card-head"><div class="card-title"><span class="icon-bubble"><svg><use href="#i-shield"/></svg></span>Security events</div>
+        <div class="sev-counts" id="sevCounts"></div></div>
+      <ol class="timeline" id="timeline"></ol>
+      <div class="awaiting" id="eventsEmpty" hidden><strong>No security events yet</strong><span>Handshakes, rejections and replay attempts appear here.</span></div>
+    </section>
+
+    <!-- right stack -->
+    <div class="stack" data-stagger>
+      <section class="card">
+        <div class="card-head"><div class="card-title"><span class="icon-bubble"><svg><use href="#i-drop"/></svg></span>Packet counters</div><span class="muted small">since server start</span></div>
+        <h4 class="sub">Dropped or rejected</h4>
+        <div class="drops" id="drops"></div>
+        <h4 class="sub">Normal protocol events</h4>
+        <div class="drops proto" id="protoEvents"></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><div class="card-title"><span class="icon-bubble"><svg><use href="#i-pulse"/></svg></span>Telemetry</div><span class="muted small">feeds the ML pipeline</span></div>
+        <dl class="kv" id="telemetry"></dl>
+      </section>
+      <section class="card ml">
+        <div class="card-head"><div class="card-title"><span class="icon-bubble"><svg><use href="#i-brain"/></svg></span>Anomaly detection</div><span class="chip" id="mlChip">ML</span></div>
+        <div id="mlBody">
+          <div class="awaiting"><strong>Awaiting ML model</strong><span>Manya's model outputs (metrics, confusion matrix and live alerts) appear here once they exist.</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="foot">Reads <span class="mono">runtime/status.json</span> and <span class="mono">security.jsonl</span> only &middot; never touches the data path</footer>
+</div>
+
+<script src="/ui/js/motion.js"></script>
+<script src="/ui/js/charts.js"></script>
+<script src="/ui/js/topology.js"></script>
+<script src="/ui/js/blob.js"></script>
+<script src="/ui/dashboard/dashboard.js"></script>
+</body>
+</html>

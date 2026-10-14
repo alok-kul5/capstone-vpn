@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's favicon mark (ui/client/index.html): orange arc + sun dot, on the 108dp adaptive canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="15.6" android:translateY="15.6" android:scaleX="2.4" android:scaleY="2.4">
+        <path android:pathData="M21.5,10.2a8,8 0,1 0,0 11.6"
+            android:strokeColor="#FF9B2F" android:strokeWidth="3" android:strokeLineCap="round" />
+        <path android:pathData="M16,16m-2.8,0a2.8,2.8 0,1 1,5.6 0a2.8,2.8 0,1 1,-5.6 0"
+            android:fillColor="#FFC54D" />
+    </group>
+</vector>

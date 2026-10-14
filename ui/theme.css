@@ -1,0 +1,260 @@
+/* ==========================================================================
+   CapstoneVPN design system v3, "Sunrise": shared by vpn_gui.py and dashboard.py.
+
+   Personality: a warm yellow->orange world, a deep-navy card for the one hero
+   moment, cream cards with soft diffuse shadows for everything else, round
+   friendly type, springy motion. One hero per screen, lots of air.
+
+   Rules
+   - Orange is the brand + "tunnel is up". Status colours (ok / warn / critical)
+     are reserved for state and always ship with an icon or label.
+   - Data series rx (received) / tx (sent), validated with the dataviz palette
+     checker:  cream  #1185A3 / #8A5CF6  (CVD dE 13.4, normal 21.1)
+               navy   #2A9CC0 / #9474F5  (CVD dE 9.3,  normal 17.6)
+   - Numbers: Outfit (tabular); UI text: Plus Jakarta Sans; keys/IPs: JetBrains Mono.
+   - Unknown values render as an em dash, never a made-up number.
+   - All fonts are bundled in ui/fonts (OFL). No CDNs: the demo may be offline.
+   ========================================================================== */
+
+@font-face { font-family: "Outfit"; src: url("fonts/Outfit-Variable.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("fonts/PlusJakartaSans-Variable.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/JetBrainsMono-Variable.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  /* --- the sunrise world ------------------------------------------------ */
+  --sun-1: #ffd451;
+  --sun-2: #ffb43a;
+  --sun-3: #ff9330;
+  --sun-4: #ff7438;
+  --sky: linear-gradient(160deg, var(--sun-1) 0%, var(--sun-2) 38%, var(--sun-3) 72%, var(--sun-4) 100%);
+
+  /* --- cream surfaces (secondary screens) ------------------------------- */
+  --cream-0: #fffcf6;
+  --cream-1: #fff5e6;
+  --cream-2: #ffeccf;
+  --cream-line: rgba(140, 80, 10, 0.10);
+  --cream-line-strong: rgba(140, 80, 10, 0.18);
+
+  /* --- navy (the hero card) --------------------------------------------- */
+  --navy-0: #0e1830;
+  --navy-1: #14213d;
+  --navy-2: #1c2c4f;
+  --navy-3: #283b62;
+  --navy-line: rgba(255, 255, 255, 0.08);
+
+  /* --- ink -------------------------------------------------------------- */
+  --ink-1: #1c2133;
+  --ink-2: #5b6072;
+  --ink-3: #8f94a3;
+  --ink-4: #c4c6cd;
+  --nv-1: #ffffff;
+  --nv-2: #b9c3d8;
+  --nv-3: #7d89a6;
+
+  /* --- brand + status --------------------------------------------------- */
+  --orange: #ff8a1f;
+  --orange-strong: #ff7410;
+  --orange-deep: #f2600c;
+  --orange-soft: rgba(255, 138, 31, 0.14);
+  --orange-glow: rgba(255, 138, 31, 0.45);
+  --ok: #1f9d66;
+  --ok-soft: rgba(31, 157, 102, 0.12);
+  --warn: #d98a00;
+  --warn-soft: rgba(230, 150, 0, 0.14);
+  --critical: #e0414b;
+  --critical-soft: rgba(224, 65, 75, 0.12);
+
+  /* --- data series (cream context; navy variants for the hero) ---------- */
+  --rx: #1185a3;
+  --tx: #8a5cf6;
+  --rx-fill: rgba(17, 133, 163, 0.14);
+  --tx-fill: rgba(138, 92, 246, 0.10);
+  --rx-nv: #2a9cc0;
+  --tx-nv: #9474f5;
+
+  /* --- generic names the shared chart/topology code reads ---------------- */
+  --accent: #ff8a1f;
+  --surface-1: #fffcf6;
+  --surface-2: #fff5e6;
+  --surface-3: #ffeccf;
+  --line: rgba(140, 80, 10, 0.10);
+  --line-strong: rgba(140, 80, 10, 0.18);
+
+  /* --- type ------------------------------------------------------------- */
+  --font-display: "Outfit", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "Plus Jakarta Sans", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  /* --- shape / depth / motion ------------------------------------------- */
+  --r-sm: 12px; --r-md: 18px; --r-lg: 24px; --r-xl: 32px; --r-2xl: 40px; --r-pill: 999px;
+  --shadow-soft: 0 28px 56px -28px rgba(150, 60, 0, 0.45), 0 4px 14px -6px rgba(150, 60, 0, 0.16);
+  --shadow-card: 0 18px 40px -24px rgba(150, 60, 0, 0.40), 0 2px 6px rgba(150, 60, 0, 0.06);
+  --shadow-navy: 0 40px 70px -30px rgba(40, 20, 40, 0.70), 0 10px 24px -12px rgba(40, 20, 40, 0.35);
+  /* spring easings as CSS linear() curves (same physics as motion.js) */
+  --spring-snappy: linear(0, 0.0907, 0.3027, 0.5385, 0.7464, 0.8996, 0.9958, 1.0446, 1.0592, 1.0526, 1.0356, 1.0166, 1.0008, 0.9904, 0.9855, 0.9852, 0.9878, 0.9919, 0.9961, 0.9995, 1);
+  --spring-soft: linear(0, 0.0479, 0.1712, 0.3317, 0.4985, 0.6503, 0.7754, 0.8696, 0.9339, 0.9727, 0.9925, 1.0001, 1.0012, 1.0001, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--sun-2);
+  color: var(--ink-1);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--navy-1); outline-offset: 2px; border-radius: 10px; }
+::selection { background: rgba(255, 138, 31, 0.25); }
+
+.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.mono { font-family: var(--font-mono); letter-spacing: -0.01em; }
+.muted { color: var(--ink-3); }
+.dim { color: var(--ink-2); }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-3); }
+
+* { scrollbar-width: thin; scrollbar-color: rgba(140, 80, 10, 0.25) transparent; }
+
+/* ==========================================================================
+   Cards (cream)
+   ========================================================================== */
+.card {
+  position: relative;
+  background: var(--cream-0);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-card);
+  padding: 18px;
+  min-width: 0;
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.card-title { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14.5px; color: var(--ink-1); }
+.icon-bubble {
+  width: 34px; height: 34px; border-radius: 12px; flex: none;
+  display: grid; place-items: center;
+  background: var(--orange-soft); color: var(--orange-deep);
+}
+.icon-bubble svg { width: 18px; height: 18px; }
+
+/* Stats */
+.stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stat-label { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+.stat-value { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }
+.stat-value .unit { font-family: var(--font-ui); font-size: 12px; font-weight: 600; color: var(--ink-3); margin-left: 4px; letter-spacing: 0; }
+.is-unknown { color: var(--ink-4); }
+.is-unknown + .unit { display: none; }       /* a bare em dash, never "— ms" */
+
+/* Key/value rows */
+.kv { display: grid; grid-template-columns: auto 1fr; column-gap: 16px; row-gap: 10px; align-items: baseline; margin: 0; }
+.kv dt { font-size: 13px; color: var(--ink-3); white-space: nowrap; }
+.kv dd { margin: 0; text-align: right; font-size: 13px; color: var(--ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kv dd.mono { font-size: 12.5px; }
+
+/* Chips (always dot/icon + label) */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 11px; border-radius: var(--r-pill);
+  background: rgba(255, 255, 255, 0.55); color: var(--ink-2);
+  font-size: 11.5px; font-weight: 700; white-space: nowrap;
+}
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.chip.is-ok { color: var(--ok); background: var(--ok-soft); }
+.chip.is-warn { color: var(--warn); background: var(--warn-soft); }
+.chip.is-critical { color: var(--critical); background: var(--critical-soft); }
+.chip.is-orange { color: var(--orange-deep); background: var(--orange-soft); }
+.chip.is-demo {
+  color: #8a4a00; letter-spacing: 0.06em; text-transform: uppercase; font-size: 10.5px;
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0 6px, rgba(255, 230, 190, 0.8) 6px 12px);
+}
+
+/* Toggle (with a locked state) */
+.toggle {
+  position: relative; flex: none; width: 44px; height: 26px; border-radius: var(--r-pill);
+  background: var(--cream-2); transition: background 0.3s var(--ease-out);
+}
+.toggle::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 6px rgba(120, 60, 0, 0.25);
+  transition: transform 0.45s var(--spring-snappy);
+}
+.toggle.is-on { background: var(--orange); }
+.toggle.is-on::after { transform: translateX(18px); }
+.toggle.is-locked { opacity: 0.5; }
+
+/* Segmented control */
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--cream-1); border-radius: var(--r-pill); position: relative; }
+.seg {
+  position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 34px; border: 0; border-radius: var(--r-pill); background: transparent;
+  color: var(--ink-3); font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.seg.is-active { color: var(--ink-1); background: #fff; box-shadow: 0 6px 16px -8px rgba(150, 60, 0, 0.45); cursor: default; }
+.seg[disabled]:not(.is-active) { cursor: not-allowed; }
+.seg svg { width: 13px; height: 13px; }
+
+/* Event feed */
+.feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.feed li {
+  display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center;
+  padding: 11px 14px 11px 11px; background: var(--cream-0); border-radius: var(--r-md);
+  box-shadow: var(--shadow-card); font-size: 13px; color: var(--ink-1);
+}
+.feed .sev { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--cream-1); color: var(--ink-3); }
+.feed .sev svg { width: 17px; height: 17px; }
+.feed .sev.ok { background: var(--ok-soft); color: var(--ok); }
+.feed .sev.warn { background: var(--warn-soft); color: var(--warn); }
+.feed .sev.critical { background: var(--critical-soft); color: var(--critical); }
+.feed .sev.info { background: var(--orange-soft); color: var(--orange-deep); }
+.feed time { font-family: var(--font-mono); font-size: 11px; color: var(--ink-3); }
+
+/* Charts (ui/js/charts.js) */
+.chart { position: relative; width: 100%; }
+.chart canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.chart-tip {
+  position: absolute; pointer-events: none; z-index: 5; min-width: 128px; padding: 8px 10px;
+  background: var(--navy-1); color: var(--nv-2); border-radius: 12px; font-size: 11.5px;
+  box-shadow: 0 12px 30px -10px rgba(20, 20, 60, 0.6); opacity: 0; transition: opacity 0.14s;
+}
+.chart-tip.show { opacity: 1; }
+.chart-tip .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.chart-tip .row + .row { margin-top: 3px; }
+.chart-tip .sw { width: 8px; height: 8px; border-radius: 3px; display: inline-block; margin-right: 6px; }
+.chart-tip .v { font-family: var(--font-display); font-variant-numeric: tabular-nums; color: #fff; font-weight: 600; }
+.chart-tip .t { color: var(--nv-3); margin-bottom: 4px; }
+.legend { display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+/* Awaiting / empty */
+.awaiting {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 160px; padding: 24px; border-radius: var(--r-md);
+  background: var(--cream-1); color: var(--ink-3); text-align: center; font-size: 13px;
+}
+.awaiting strong { color: var(--ink-1); font-size: 15px; }
+
+/* odometer digits (motion.js RollNumber) */
+.roll { display: inline-flex; align-items: baseline; }
+/* each digit is clipped to its own line and faded at the edges, so a roll never spills */
+.roll-cell {
+  display: inline-block; height: 1.12em; line-height: 1.12em; overflow: clip; vertical-align: top;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18%, #000 82%, transparent 100%);
+          mask-image: linear-gradient(180deg, transparent 0, #000 18%, #000 82%, transparent 100%);
+}
+.roll-col { display: block; transition: transform 0.6s var(--spring-snappy); }
+.roll-static { line-height: 1.12em; -webkit-mask-image: none; mask-image: none; }
+
+/* [hidden] always wins over component display rules */
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}

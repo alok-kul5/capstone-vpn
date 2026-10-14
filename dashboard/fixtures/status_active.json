@@ -1,0 +1,114 @@
+{
+  "timestamp": 1791252735.7070112,
+  "uptime_s": 5377.8,
+  "protocol": "v2-handshake",
+  "tunnel": {
+    "up": true,
+    "server_public_key": "rfzx+mI2PWLPHRMWrLI+t4n6DzZWYtT8CdIdZn6yOto=",
+    "interface": "tun0",
+    "address": "10.8.0.1/24",
+    "listen": "0.0.0.0:5555",
+    "mtu": 1420,
+    "firewall": "nft",
+    "dns_forwarder": true
+  },
+  "throughput": {
+    "rx_pps": 1830.4,
+    "tx_pps": 912.7,
+    "rx_kBps": 2510.33,
+    "tx_kBps": 61.2
+  },
+  "totals": {
+    "rx_packets": 55561,
+    "rx_bytes": 78703230,
+    "tx_packets": 28676,
+    "tx_bytes": 1147658
+  },
+  "drops": {
+    "tun_not_ipv4": 11,
+    "handshake_responses": 2,
+    "keepalives": 1
+  },
+  "security": {
+    "event_counts": {
+      "server_started": 1,
+      "session_established": 27,
+      "session_expired": 26
+    },
+    "recent": [
+      {
+        "ts": 1791247357.912,
+        "event": "server_started",
+        "severity": "info",
+        "peers": 1
+      },
+      {
+        "ts": 1791247489.024,
+        "event": "session_established",
+        "severity": "info",
+        "peer": "alok-laptop",
+        "src": "192.168.137.1:53296",
+        "rekey": false,
+        "index": 3770727718
+      },
+      {
+        "ts": 1791247610.398,
+        "event": "session_established",
+        "severity": "info",
+        "peer": "alok-laptop",
+        "src": "192.168.137.1:53296",
+        "rekey": true,
+        "index": 1909089756
+      },
+      {
+        "ts": 1791247669.656,
+        "event": "session_expired",
+        "severity": "info",
+        "peer": "alok-laptop",
+        "index": 3770727718
+      },
+      {
+        "ts": 1791247789.272,
+        "event": "session_expired",
+        "severity": "info",
+        "peer": "alok-laptop",
+        "index": 1909089756
+      }
+    ]
+  },
+  "telemetry": {
+    "records_produced": 10025,
+    "raw_queue_depth": 0,
+    "raw_dropped": 0,
+    "ml_queue_depth": 10000,
+    "ml_queue_dropped": 74237
+  },
+  "clients": [
+    {
+      "name": "alok-laptop",
+      "tunnel_ip": "10.8.0.2",
+      "key": "Vzifg1y8xq",
+      "endpoint": "192.168.137.1:53296",
+      "active": true,
+      "first_seen": 1791247489.0247028,
+      "last_seen": 1791252735.3070111,
+      "handshakes": 27,
+      "last_handshake": 1791252671.5070112,
+      "session": {
+        "age_s": 64.2,
+        "rx_packets": 98012,
+        "tx_packets": 51220,
+        "replay": {
+          "highest_seq": 98011,
+          "accepted": 98012,
+          "replay_duplicates": 3,
+          "replay_too_old": 0
+        }
+      },
+      "rx_packets": 55561,
+      "rx_bytes": 78703230,
+      "tx_packets": 28676,
+      "tx_bytes": 1147658
+    }
+  ]
+}

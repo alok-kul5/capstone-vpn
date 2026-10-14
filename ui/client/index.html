@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CapstoneVPN</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='1' width='30' height='30' rx='10' fill='%2314213d'/%3E%3Cpath d='M21.5 10.2a8 8 0 1 0 0 11.6' fill='none' stroke='%23ff9b2f' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='2.8' fill='%23ffc54d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="client.css">
+</head>
+<body data-state="disconnected" data-screen="home" class="no-anim">
+
+<!-- Original line icons, 24px grid -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3.5v8"/><path d="M6.6 6.8a7.5 7.5 0 1 0 10.8 0"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></symbol>
+    <symbol id="i-stats" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3 5 6v5.5c0 4.3 2.9 8 7 9.5 4.1-1.5 7-5.2 7-9.5V6l-7-3Z"/><path d="m9 12 2.2 2.2L15.5 10" stroke-linecap="round"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9.5 3v3M14.5 3v3M9.5 18v3M14.5 18v3M3 9.5h3M3 14.5h3M18 9.5h3M18 14.5h3"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 8v5.5"/><circle cx="12" cy="16.8" r=".7" fill="currentColor"/><path d="M10.3 3.9 2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".7" fill="currentColor"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.5 4.5v4h-4"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/></symbol>
+    <symbol id="i-pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6" width="17" height="12" rx="3"/><circle cx="9" cy="12" r="2.2"/><path d="M14 10h3.5M14 14h3.5"/></symbol>
+  </defs>
+</svg>
+
+<div class="world">
+  <div class="sky-deco" aria-hidden="true"><i class="halo"></i><i class="d1"></i><i class="d2"></i><i class="d3"></i></div>
+
+  <div class="app" id="app">
+    <div class="demo-strip" id="demoStrip" hidden>Demo data: simulated numbers, not connected to the VPN</div>
+
+    <header class="top">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="1" y="1" width="30" height="30" rx="10" fill="#14213d"/>
+          <path d="M21.5 10.2a8 8 0 1 0 0 11.6" fill="none" stroke="#ff9b2f" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="16" cy="16" r="2.8" fill="#ffc54d"/>
+        </svg>
+        <span class="brand-name">CapstoneVPN</span>
+      </div>
+      <div class="top-right">
+        <span class="chip is-demo" id="demoChip" hidden>Demo</span>
+        <span class="chip is-critical" id="adminChip" hidden><span class="dot"></span>Not elevated</span>
+      </div>
+    </header>
+
+    <main class="screens" id="screens">
+      <!-- ================================================= HOME -->
+      <section class="screen is-active" id="scr-home" data-screen="home" aria-label="Home">
+        <div class="hero" data-stagger>
+          <div class="hero-sheen" aria-hidden="true"></div>
+          <div class="hero-top">
+            <span class="hero-label" id="heroLabel">Not connected</span>
+            <div class="timer num" id="timer">00:00:00</div>
+          </div>
+          <div class="blob-slot" id="slotHome"></div>
+          <!-- centred pair with a divider (the divider sits exactly on the centre line) -->
+          <div class="hero-rates">
+            <div class="rate rx"><span class="rate-ico"><svg><use href="#i-down"/></svg></span>
+              <div class="rate-txt"><div class="rate-v num"><span id="rxRate">&mdash;</span><small>Mb/s</small></div><div class="rate-l">Received</div></div></div>
+            <span class="rate-div" aria-hidden="true"></span>
+            <div class="rate tx"><span class="rate-ico"><svg><use href="#i-up"/></svg></span>
+              <div class="rate-txt"><div class="rate-v num"><span id="txRate">&mdash;</span><small>Mb/s</small></div><div class="rate-l">Sent</div></div></div>
+          </div>
+          <button class="big-btn" id="connectBtn">
+            <span class="big-btn-glow" aria-hidden="true"></span>
+            <span class="big-btn-fx" aria-hidden="true"></span>
+            <svg class="big-btn-ico"><use href="#i-power"/></svg>
+            <span class="big-btn-label" id="connectLabel">Connect</span>
+          </button>
+          <div class="burst" id="burst" aria-hidden="true"></div>
+        </div>
+
+        <div class="location card" data-stagger>
+          <span class="icon-bubble"><svg><use href="#i-pi"/></svg></span>
+          <div class="loc-text">
+            <div class="loc-name">Raspberry Pi &middot; Lab gateway</div>
+            <div class="loc-sub"><span class="mode-pill" id="modeChip"><span class="dot"></span><span>Split</span></span><span class="mono" id="locSub">&mdash;</span></div>
+          </div>
+          <button class="loc-go" id="locGo" title="Routing and security details" aria-label="Routing and security details"><svg><use href="#i-chev"/></svg></button>
+        </div>
+        <p class="home-hint" id="homeHint" data-stagger></p>
+      </section>
+
+      <!-- ================================================= STATS -->
+      <section class="screen" id="scr-stats" data-screen="stats" aria-label="Stats" hidden>
+        <div class="screen-head">
+          <div class="mini-slot" id="slotStats"></div>
+          <div><h2>Live stats</h2><p class="head-sub"><span id="statsNow">&mdash;</span></p></div>
+        </div>
+        <div class="screen-body">
+          <div class="card" data-stagger>
+            <div class="card-head"><div class="card-title">Throughput</div>
+              <div class="legend"><span><i style="background:var(--rx)"></i>Received</span><span><i style="background:var(--tx)"></i>Sent</span></div></div>
+            <div class="tp-chart" id="tpChart"></div>
+          </div>
+          <div class="card" data-stagger>
+            <div class="card-head"><div class="card-title">Live path</div><span class="muted small">particles follow real packets</span></div>
+            <div class="topo" id="topology"></div>
+          </div>
+          <div class="tiles" data-stagger>
+            <div class="card tile">
+              <span class="stat-label">Latency</span>
+              <span class="stat-value"><span id="rtt">&mdash;</span><span class="unit">ms</span></span>
+              <span class="tile-foot">keepalive every 10 s</span>
+            </div>
+            <div class="card tile rekey">
+              <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="18" class="ring-track"/><circle cx="22" cy="22" r="18" class="ring-arc" id="rekeyArc" pathLength="100"/></svg>
+              <div><span class="stat-label">Next rekey</span>
+                <span class="stat-value"><span id="rekeyIn">&mdash;</span><span class="unit">s</span></span>
+                <span class="tile-foot"><span id="handshakes">&mdash;</span> handshakes</span></div>
+            </div>
+          </div>
+          <div class="card totals" data-stagger>
+            <span class="stat-label">This connection</span>
+            <div class="totals-row">
+              <span><i class="sw" style="background:var(--rx)"></i>Received <b class="num" id="rxTotal">&mdash;</b></span>
+              <span><i class="sw" style="background:var(--tx)"></i>Sent <b class="num" id="txTotal">&mdash;</b></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================= SECURITY -->
+      <section class="screen" id="scr-security" data-screen="security" aria-label="Security" hidden>
+        <div class="screen-head">
+          <div class="mini-slot" id="slotSecurity"></div>
+          <div><h2>Security</h2><p class="head-sub">Protocol v2 &middot; our own Noise-IK-style handshake</p></div>
+        </div>
+        <div class="screen-body">
+          <div class="card" data-stagger>
+            <div class="card-head"><div class="card-title">Encryption</div><span class="chip is-ok"><svg width="12" height="12"><use href="#i-check"/></svg>Forward secrecy</span></div>
+            <ul class="spec">
+              <li><span class="icon-bubble"><svg><use href="#i-key"/></svg></span><div><b>Key exchange</b><span>X25519, fresh ephemeral keys every handshake</span></div></li>
+              <li><span class="icon-bubble"><svg><use href="#i-lock"/></svg></span><div><b>Cipher</b><span>ChaCha20-Poly1305 (AEAD)</span></div></li>
+              <li><span class="icon-bubble"><svg><use href="#i-cpu"/></svg></span><div><b>Key derivation</b><span>HKDF-SHA256</span></div></li>
+              <li><span class="icon-bubble"><svg><use href="#i-refresh"/></svg></span><div><b>Rekey</b><span>every 120 s; old keys refused after 180 s</span></div></li>
+              <li><span class="icon-bubble"><svg><use href="#i-shield"/></svg></span><div><b>Replay protection</b><span>64-packet sliding window per session</span></div></li>
+            </ul>
+          </div>
+          <div class="card" data-stagger>
+            <div class="card-head"><div class="card-title">Identity</div></div>
+            <dl class="kv">
+              <dt>Your key</dt><dd class="mono copyable" id="clientFp" title="Click to copy">&mdash;</dd>
+              <dt>Server key</dt><dd class="mono copyable" id="serverFp" title="Click to copy">&mdash;</dd>
+              <dt>Tunnel IP</dt><dd class="mono" id="tunIp">&mdash;</dd>
+              <dt>Server</dt><dd class="mono" id="endpoint">&mdash;</dd>
+            </dl>
+          </div>
+          <div class="card" data-stagger>
+            <div class="card-head"><div class="card-title">Dropped packets</div><span class="muted small">this connection</span></div>
+            <div class="counters">
+              <div class="counter"><b class="num" id="cAuth">&mdash;</b><span>Auth failed</span></div>
+              <div class="counter"><b class="num" id="cReplay">&mdash;</b><span>Replays</span></div>
+              <div class="counter"><b class="num" id="cUnknown">&mdash;</b><span>Unknown session</span></div>
+              <div class="counter"><b class="num" id="cMalformed">&mdash;</b><span>Malformed</span></div>
+            </div>
+          </div>
+          <div class="card" data-stagger>
+            <div class="card-head"><div class="card-title">Routing</div></div>
+            <div class="segmented" id="segmented" role="radiogroup" aria-label="Tunnel mode">
+              <span class="seg-thumb" id="segThumb" aria-hidden="true"></span>
+              <button class="seg is-active" id="segSplit" role="radio" aria-checked="true">Split tunnel</button>
+              <button class="seg" id="segFull" role="radio" aria-checked="false"><svg id="segFullLock"><use href="#i-lock"/></svg>Full tunnel</button>
+            </div>
+            <p class="route-note" id="modeDesc">Only 10.8.0.0/24 goes through the VPN.</p>
+            <p class="route-note lock-note" id="rowFull"><svg><use href="#i-lock"/></svg><span>Full tunnel <span id="fullShort">&mdash;</span></span></p>
+            <div class="route-row" id="rowKill">
+              <div><b>Kill switch</b><span id="killShort">&mdash;</span></div>
+              <span class="toggle is-locked" id="killToggle" role="switch" aria-checked="false" aria-disabled="true"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================= ACTIVITY -->
+      <section class="screen" id="scr-activity" data-screen="activity" aria-label="Activity" hidden>
+        <div class="screen-head">
+          <div class="mini-slot" id="slotActivity"></div>
+          <div><h2>Activity</h2><p class="head-sub">Live log from the VPN client</p></div>
+        </div>
+        <div class="screen-body">
+          <ul class="feed" id="feed"></ul>
+          <div class="awaiting" id="feedEmpty"><strong>Quiet for now</strong><span>Handshakes, rekeys and warnings appear here as they happen.</span></div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar" id="tabbar" aria-label="Screens">
+      <span class="tab-ind" id="tabInd" aria-hidden="true"></span>
+      <button class="tab is-active" data-go="home"><svg><use href="#i-home"/></svg><span>Home</span></button>
+      <button class="tab" data-go="stats"><svg><use href="#i-stats"/></svg><span>Stats</span></button>
+      <button class="tab" data-go="security"><svg><use href="#i-shield"/></svg><span>Security</span></button>
+      <button class="tab" data-go="activity"><svg><use href="#i-activity"/></svg><span>Activity</span><i class="tab-badge" id="actBadge" hidden></i></button>
+    </nav>
+  </div>
+
+  <!-- The blob is ONE shared element: it lives above the screens and flies
+       between the Home hero and the small header slot of the other screens. -->
+  <div class="blob-layer" aria-hidden="true">
+    <div class="blob-wrap" id="blobWrap">
+      <div class="readout" id="readout">
+        <span class="readout-v num" id="mbps">&mdash;</span>
+        <span class="readout-u">Mb/s</span>
+        <!-- on the smaller screens the core shows that screen's icon instead of an empty disc -->
+        <svg class="readout-ico" id="readoutIco"><use href="#i-stats"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- A dead worker thread is shown loudly, never as "connected" -->
+  <!-- Sign-in: shown while this device has no key the server knows (vpn_gui sign_in) -->
+  <div class="signin" id="signin" hidden role="dialog" aria-modal="true" aria-labelledby="signinTitle">
+    <form class="signin-card" id="signinForm" novalidate>
+      <span class="signin-ico"><svg><use href="#i-key"/></svg></span>
+      <h2 id="signinTitle">Sign in to your VPN</h2>
+      <p class="dim signin-lead">This device makes its own key and registers itself with the Pi. Your password travels encrypted to the Pi's key and is never stored here.</p>
+      <label class="field"><span>Username</span>
+        <input id="siUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" enterkeyhint="next"></label>
+      <label class="field"><span>Password</span>
+        <input id="siPass" name="password" type="password" autocomplete="current-password" maxlength="128" enterkeyhint="next"></label>
+      <label class="field"><span>Device name</span>
+        <input id="siDevice" name="device" maxlength="32" spellcheck="false" enterkeyhint="go"></label>
+      <p class="signin-err" id="siErr" role="alert" hidden></p>
+      <button class="pill-btn signin-btn" id="siGo" type="submit"><span class="si-spin" aria-hidden="true"></span><span id="siGoLabel">Sign in</span></button>
+      <p class="mono signin-server" id="siServer"></p>
+    </form>
+  </div>
+
+  <div class="fatal" id="fatal" hidden role="alertdialog" aria-labelledby="fatalTitle">
+    <div class="fatal-card">
+      <span class="fatal-ico"><svg><use href="#i-alert"/></svg></span>
+      <h2 id="fatalTitle">The VPN stopped</h2>
+      <p class="mono" id="fatalMsg"></p>
+      <p class="dim">Traffic to 10.8.0.0/24 is <b>not</b> protected. The adapter and routes were cleaned up.</p>
+      <button class="pill-btn" id="fatalAck">OK</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/motion.js"></script>
+<script src="../js/charts.js"></script>
+<script src="../js/topology.js"></script>
+<script src="../js/blob.js"></script>
+<script src="client.js"></script>
+</body>
+</html>

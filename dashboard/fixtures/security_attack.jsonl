@@ -1,0 +1,6 @@
+{"ts": 1791252435.7070112, "event": "handshake_rejected", "severity": "warning", "reason": "unknown_peer", "src": "192.168.137.77:40112", "peer": "Ab3dE9xYz1"}
+{"ts": 1791252455.7070112, "event": "cookie_challenge", "severity": "warning", "src": "192.168.137.77:40113"}
+{"ts": 1791252456.7070112, "event": "rate_limited", "severity": "alert", "src": "192.168.137.77"}
+{"ts": 1791252495.7070112, "event": "replay_dropped", "severity": "alert", "peer": "alok-laptop", "src": "192.168.137.1:53296"}
+{"ts": 1791252525.7070112, "event": "spoofed_source", "severity": "alert", "peer": "alok-laptop", "inner_src": "10.8.0.9"}
+{"ts": 1791252555.7070112, "event": "auth_failed", "severity": "warning", "src": "192.168.137.1:53296"}

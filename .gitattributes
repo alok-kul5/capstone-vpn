@@ -1,0 +1,20 @@
+# Store text as LF in the repo, whatever core.autocrlf says on the machine.
+* text=auto
+
+# Files that run on the Pi / Linux must keep LF even in a Windows checkout,
+# or bash and shebangs break after scp.
+*.sh      text eol=lf
+*.service text eol=lf
+*.py      text eol=lf
+gradlew   text eol=lf
+
+# Windows launchers need CRLF.
+*.cmd     text eol=crlf
+*.bat     text eol=crlf
+
+# Binaries
+*.png   binary
+*.gif   binary
+*.woff2 binary
+*.ttf   binary
+*.jar   binary

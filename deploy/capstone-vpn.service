@@ -1,0 +1,29 @@
+# CapstoneVPN server (protocol v2) as a system service on the Pi.
+# Installed by deploy/install_services.sh (@DIR@ / @USER@ are filled in there).
+#   status:  systemctl status capstone-vpn
+#   logs:    journalctl -u capstone-vpn -f
+#   restart: sudo systemctl restart capstone-vpn
+[Unit]
+Description=CapstoneVPN server (protocol v2)
+After=network-online.target
+Wants=network-online.target
+# A permanent error (e.g. missing server.key) must not restart forever: give up
+# after 5 starts in 60 s, show "failed" in systemctl status; cause is in journalctl.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+WorkingDirectory=@DIR@
+ExecStart=/usr/bin/python3 @DIR@/vpn_server.py
+Environment=PYTHONUNBUFFERED=1
+# vpn_server.py tears down tun0, its nft table and ip_forward on SIGTERM.
+# KillMode=mixed: only the main process gets SIGTERM (it stops its telemetry
+# child itself); anything left after TimeoutStopSec is killed.
+KillMode=mixed
+TimeoutStopSec=15
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

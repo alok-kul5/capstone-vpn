@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: allowBackup="false" stops cloud backup but NOT device-to-device
+     transfer. filesDir/device/ holds this phone's client.key (its VPN identity)
+     and client.conf, so it must never be copied to another phone: a new phone
+     signs in and gets its own key. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="device" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="device" />
+    </device-transfer>
+</data-extraction-rules>

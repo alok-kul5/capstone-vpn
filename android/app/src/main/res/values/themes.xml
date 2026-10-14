@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sun">#FF9330</color>
+    <color name="navy">#14213D</color>
+    <!-- No action bar: the WebView draws the whole screen, as on the desktop. -->
+    <style name="Theme.CapstoneVPN" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sun</item>
+        <item name="android:colorAccent">#FF8A1F</item>
+    </style>
+</resources>

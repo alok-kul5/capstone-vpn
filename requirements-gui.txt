@@ -1,0 +1,6 @@
+# GUI-only dependencies (vpn_gui.py on the laptop, dashboard.py on the Pi).
+# Installed WITHOUT --upgrade so the shared .venv's Track A packages are untouched.
+# Laptop:  .\.venv\Scripts\python.exe -m pip install -r requirements-gui.txt
+# Pi:      ~/vpn/.venv/bin/pip install flask==3.1.3   (pywebview is laptop-only)
+pywebview==6.2.1; sys_platform == "win32"
+flask==3.1.3

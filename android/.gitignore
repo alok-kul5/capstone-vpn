@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+local.properties
+.buildpython/
+# Only the address template is shared; nothing private belongs in device/.
+device/*
+!device/README.md
+!device/client.conf
