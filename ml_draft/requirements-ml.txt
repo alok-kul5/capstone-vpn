@@ -1,0 +1,12 @@
+# Runtime dependencies for feature_extractor.py + model_pipeline.py inference.
+# Install the SAME versions on the laptop (training) and the Pi (inference):
+# model.pkl is a pickle of scikit-learn objects holding numpy arrays, and is only
+# guaranteed to load under the scikit-learn / numpy versions that wrote it.
+#
+#   Laptop: py -3.11 -m venv .venv && .venv\Scripts\python -m pip install -r requirements-ml-train.txt
+#   Pi:     python3 -m venv ~/vpn/.venv && ~/vpn/.venv/bin/pip install -r requirements-ml.txt
+scikit-learn==1.8.0
+numpy==2.4.4
+scipy==1.17.1
+pandas==3.0.2
+joblib==1.5.3

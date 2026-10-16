@@ -1,0 +1,5 @@
+# Laptop-only extras for training and producing the paper figures.
+# The Pi does not need these: inference never imports matplotlib or seaborn.
+-r requirements-ml.txt
+matplotlib==3.10.8
+seaborn==0.13.2

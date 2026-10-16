@@ -1,3 +1,4 @@
+# Private repo: everything except secrets, runtime state and build output.
 # NOTE: git only supports comments on their own line, never after a pattern.
 
 # ---------------------------------------------------------------------------
@@ -5,8 +6,7 @@
 # ---------------------------------------------------------------------------
 # Private keys: client.key, server.key, psk.key
 *.key
-# Per-deployment server public key and per-device client settings
-/server.pub
+# Per-device client settings
 /client.conf
 # peers.py enroll output (contains client.key files)
 /clients/
@@ -35,22 +35,16 @@ venv/
 __pycache__/
 *.py[cod]
 
-# Local the AI assistant / editor settings
-/.agents/
+# Local editor settings
+.agents/settings.local.json
 .vscode/
 .idea/
 
 # ---------------------------------------------------------------------------
 # Binaries and generated files
 # ---------------------------------------------------------------------------
-# Wintun: download from https://www.wintun.net/
-wintun.dll
 *.apk
 *.aab
-# Trained models are build outputs
-*.pkl
-# PDFs are rendered from the Markdown docs
-*.pdf
 
 # Android build output (android/.gitignore covers the rest)
 android/.gradle/
@@ -59,15 +53,3 @@ android/build/
 android/app/build/
 android/.buildpython/
 android/local.properties
-
-# ---------------------------------------------------------------------------
-# Not part of the public deliverable
-# ---------------------------------------------------------------------------
-# Archived the AI assistant draft; Track B (Manya) ships its own ML code
-/ml_draft/
-# Third-party design reference images
-/ui/reference/
-# Internal progress tracker and viva preparation notes
-/CHECKLIST.md
-/PRESENTATION_GUIDEBOOK.md
-/PRESENTATION_GUIDE_SHORT.md
