@@ -87,5 +87,5 @@ python3 vpn_client.py --selftest
 
 ## Team
 
-- **Alok Kulkarni:** VPN, networking, security and authentication.
-- **Manya:** ML anomaly detection.
+- **Alok Kulkarni:** VPN, networking, and authentication.
+- **Manya:** Security algorihtms and ML models Comparison, ML anomaly detection and security.
