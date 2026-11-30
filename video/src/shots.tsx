@@ -13,7 +13,7 @@ const Shot: React.FC<{ a: number; b: number; children: React.ReactNode; push?: n
   if (f < a - 1 || f >= b) return null;
   // cutIn / cutOut: the shot handles its own morph, so the wrapper stays still
   const i = cutIn ? 1 : prog(f, a, a + 14);
-  const o = cutOut ? 0 : prog(f, b - 8, b, ease.in);
+  const o = cutOut ? 0 : prog(f, b - 12, b, ease.in);
   const s = 1 + push * (1 - i) - 0.03 * o;
   return (
     <AbsoluteFill style={{ opacity: Math.min(1, i * 1.6) * (1 - o), transform: `scale(${s})` }}>
@@ -91,8 +91,8 @@ const Route: React.FC = () => {
   const reading = f >= bar(S.read);
   // bar 4: the hops drop away and the route pulls straight; bar 5: it shrinks to a point
   const clear = prog(f, bar(S.built), at(S.built, 2), ease.inOut);
-  const flat = prog(f, at(S.built, 1), at(S.built, 3.5), ease.inOut);
-  const shrink = prog(f, at(S.built, 3), at(S.scratch, 1.5), ease.inOut);
+  const flat = prog(f, at(S.built, 0.5), at(S.built, 2.5), ease.inOut);
+  const shrink = prog(f, at(S.built, 2), at(S.scratch, 1.5), ease.inOut);
   const pts: Pt[] = ROUTE.pts
     .slice(0, Math.max(2, Math.ceil(ROUTE.pts.length * draw)))
     .map(([x, y]) => [960 + (x - 960) * (1 - shrink * 0.994), y + (660 - y) * flat]);
@@ -102,6 +102,10 @@ const Route: React.FC = () => {
       {/* the route */}
       <path d={toD(pts)} fill="none" stroke={C.nv2} strokeOpacity={0.55 - shrink * 0.2} strokeWidth={3} strokeDasharray={shrink > 0.5 ? "0" : "3 12"} strokeLinecap="round" />
       {/* the point the route becomes */}
+      {f >= at(S.scratch, 0.5) && [0, 1, 2, 3, 4, 5].map((k) => {
+        const t0 = at(S.scratch, 0.5 + k * 0.5), p = prog(f, t0, t0 + 70, ease.out);
+        return f >= t0 && p < 1 ? <circle key={k} cx={960} cy={660} r={10 + p * 170} fill="none" stroke={C.sun2} strokeOpacity={(1 - p) * 0.45} strokeWidth={2} /> : null;
+      })}
       {shrink > 0.6 && <circle cx={960} cy={660} r={7 + 3 * Math.sin(t * 5)} fill={C.sun1} opacity={prog(f, at(S.built, 3.6), at(S.scratch, 1.5))} style={{ filter: "drop-shadow(0 0 14px #ffb43a)" }} />}
       {/* ends */}
       <g opacity={prog(f, 8, 26) * ends} transform={`translate(0 ${clear * 30})`}>
@@ -132,8 +136,8 @@ const Route: React.FC = () => {
             <circle r={5} fill={watch > 0.5 ? C.sun2 : C.nv2} />
             <text y={h.y > 600 ? 60 : -40} textAnchor="middle" fontFamily={F.body} fontSize={26} fill={C.nv2}>{h.name}</text>
             {last >= 0 && (
-              <g opacity={chipIn} transform={`translate(0 ${(h.y > 600 ? 1 : -1) * (100 + (1 - chipIn) * -20)})`}>
-                <line x1={0} y1={h.y > 600 ? -60 : 60} x2={0} y2={h.y > 600 ? -24 : 24} stroke={C.orange} strokeWidth={2} strokeDasharray="4 5" />
+              <g opacity={chipIn} transform={`translate(0 ${(h.y > 600 ? 1 : -1) * (134 - (1 - chipIn) * 20)})`}>
+                <line x1={0} y1={h.y > 600 ? -60 : 60} x2={0} y2={h.y > 600 ? -26 : 26} stroke={C.orange} strokeWidth={2} strokeDasharray="4 5" />
                 <rect x={-(PACKETS[last].length * 8.6 + 22)} y={-24} width={PACKETS[last].length * 17.2 + 44} height={48} rx={12} fill="rgba(255,138,31,.16)" stroke={C.orange} strokeWidth={1.5} />
                 <text y={9} textAnchor="middle" fontFamily={F.mono} fontSize={28} fill={C.sun1}>{PACKETS[last]}</text>
               </g>
@@ -195,7 +199,7 @@ const Tunnel: React.FC = () => {
   const fade = 1 - prog(f, at(S.riser, 6), at(S.riser, 7.2));
   const core = prog(f, at(S.riser, 6.5), bar(S.drop), ease.in);
   const sx = Math.max(0.006, stretch * (1 - 0.985 * col));
-  const sy = Math.max(0.15, Math.min(1, stretch * 3)) * (1 - 0.7 * col);
+  const sy = 1;
   const cy = 660 + (620 - 660) * lift - 80 * col;
   return (
     <AbsoluteFill>
@@ -308,7 +312,7 @@ const Handshake: React.FC = () => {
     return (
       <g transform={`translate(${x},${y})`} opacity={p > 0 && p < 1 ? 1 : 0}>
         <rect x={-14} y={-14} width={28} height={28} rx={8} fill={dir === 1 ? C.sun2 : "#9fd6e8"} />
-        <text y={-30} textAnchor="middle" fontFamily={F.mono} fontSize={27} fill={C.nv2}>{label}</text>
+        <text y={-30} textAnchor="middle" fontFamily={F.mono} fontSize={27} fill={C.nv2} opacity={Math.min(1, Math.sin(p * Math.PI) * 2.2)}>{label}</text>
       </g>
     );
   };
@@ -545,6 +549,9 @@ const AppHome: React.FC<{ w: number; h: number; on: number; secs: number; t: num
   );
 };
 
+/** The zoom into the laptop's orb, shared by the app shot and the end card so the hand-over is exact. */
+const diveAt = (f: number) => prog(f, bar(S.end) - 30, bar(S.end), ease.inOut);
+
 const AppShot: React.FC = () => {
   const f = useCurrentFrame();
   const a = bar(S.app), b = bar(S.end);
@@ -559,13 +566,13 @@ const AppShot: React.FC = () => {
   const cy = interpolate(f, [a + 6, click - 4, click + 12, click + 44], [1000, 750, 750, 900], { ...clamp, easing: ease.inOut });
   const press = 1 - 0.18 * Math.max(0, 1 - Math.abs(f - click) / 6);
   // the shot leaves by flying into the laptop's orb, which becomes the end card's sun
-  const dive = prog(f, b - 22, b, ease.in);
+  const dive = diveAt(f);
   return (
-    <AbsoluteFill style={{ transformOrigin: "660px 598px", transform: `scale(${1 + dive * 5})`, opacity: 1 - prog(f, b - 8, b), filter: dive > 0 ? `blur(${dive * 6}px)` : undefined }}>
+    <AbsoluteFill style={{ transformOrigin: "660px 598.75px", transform: `scale(${1 + dive * 9})` }}>
       <Caption text="One *tap.*" start={a + 2} out={b - 14} y={70} size={70} dark />
       {/* Windows laptop window: the hero card grows into it, then its content fades in */}
       <div style={{ position: "absolute", left: 230, top: 210, width: 860, height: 700, borderRadius: 22, overflow: "hidden", background: C.cream0,
-        boxShadow: "0 50px 90px -40px rgba(70,25,0,.7)", opacity: prog(f, a + 6, a + 20) }}>
+        boxShadow: "0 50px 90px -40px rgba(70,25,0,.7)", opacity: prog(f, a + 18, a + 40, ease.inOut) }}>
         <div style={{ height: 40, background: "#f6efe4", display: "flex", alignItems: "center", padding: "0 18px", gap: 10, fontFamily: F.ui, fontSize: 15, color: C.ink2 }}>
           <span style={{ fontWeight: 700 }}>CapstoneVPN</span><span style={{ marginLeft: "auto", letterSpacing: 18 }}>– ▢ ✕</span>
         </div>
@@ -608,7 +615,11 @@ const EndCard: React.FC = () => {
     <AbsoluteFill>
       <svg width="1920" height="1080" style={{ position: "absolute" }}>
         <OrbDefs />
-        <Orb cx={960} cy={interpolate(prog(f, a, a + 40, ease.inOut), [0, 1], [598, 1180])} r={interpolate(prog(f, a, a + 40, ease.inOut), [0, 1], [1100, 420])} t={t} glow={0.7} />
+        {/* fades in over the app's zooming orb at the same size, then settles onto the horizon */}
+        <g opacity={prog(f, a - 14, a)}>
+          <Orb cx={interpolate(prog(f, a, a + 46, ease.inOut), [0, 1], [660, 960])} cy={interpolate(prog(f, a, a + 46, ease.inOut), [0, 1], [598.75, 1180])}
+            r={f < a ? 120 * (1 + 9 * diveAt(f)) : interpolate(prog(f, a, a + 46, ease.inOut), [0, 1], [1200, 420])} t={t * 1.6} glow={interpolate(prog(f, a, a + 46), [0, 1], [1, 0.7])} />
+        </g>
       </svg>
       <div style={{ position: "absolute", top: 300, left: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 28 }}>
         <div style={{ transform: `scale(${0.7 + 0.3 * mark})`, opacity: Math.min(1, mark * 2) }}><Mark size={120} draw={mark} glow={14} /></div>
@@ -652,18 +663,16 @@ const KEYS: [number, Box][] = [
 const Hero: React.FC = () => {
   const f = useCurrentFrame();
   const first = KEYS[0][0], last = KEYS[KEYS.length - 1][0];
-  if (f < first || f > last + 4) return null;
+  if (f < first || f > last + 22) return null;
   let i = 0;
   while (i < KEYS.length - 2 && f > KEYS[i + 1][0]) i++;
   const [fa, A] = KEYS[i], [fb, B] = KEYS[i + 1];
   const p = prog(f, fa, fb, ease.inOut);
   const m = (k: keyof Box) => A[k] + (B[k] - A[k]) * p;
   const w = m("w"), h = m("h");
-  // a little stretch along the direction of travel while it moves
-  const squash = Math.sin(p * Math.PI) * 0.05;
   return (
     <div style={{ position: "absolute", left: m("x"), top: m("y"), width: w, height: h, borderRadius: Math.min(m("r"), w / 2, h / 2),
-      transform: `scale(${1 + squash}, ${1 - squash})`, overflow: "hidden",
+      overflow: "hidden",
       boxShadow: `0 ${40 + 10 * m("cream")}px 80px -36px rgba(${m("cream") > 0.5 ? "150,60,0,.55" : "60,20,20,.75"}), 0 10px 26px -12px rgba(40,20,40,.35)` }}>
       <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, ${C.navy2}, ${C.navy0})` }} />
       <div style={{ position: "absolute", inset: 0, background: C.cream0, opacity: m("cream") }} />
@@ -695,6 +704,6 @@ export const Shots: React.FC = () => (
     <Shot a={bar(S.seal)} b={bar(S.guard)}><Seal /></Shot>
     <Shot a={bar(S.guard)} b={bar(S.app)}><Guard /></Shot>
     <Shot a={bar(S.app)} b={bar(S.end)} cutOut><AppShot /></Shot>
-    <Shot a={bar(S.end)} b={999999} cutIn><EndCard /></Shot>
+    <Shot a={bar(S.end) - 14} b={999999} cutIn><EndCard /></Shot>
   </>
 );

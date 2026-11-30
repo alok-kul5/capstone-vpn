@@ -74,6 +74,15 @@ export const World: React.FC = () => {
         background: `linear-gradient(${angle}deg, ${C.sun1} 0%, ${C.sun2} 38%, ${C.sun3} 72%, ${C.sun4} 100%)` }} />
       <AbsoluteFill style={{ opacity: day * 0.5, mixBlendMode: "soft-light",
         background: `radial-gradient(circle at ${30 + Math.sin(t * 0.3) * 8}% ${22 + Math.cos(t * 0.21) * 5}%, #fff 0%, rgba(255,255,255,0) 55%)` }} />
+      {/* soft light motes drifting up through the morning air, so no shot ever stands still */}
+      <svg width="1920" height="1080" style={{ position: "absolute", opacity: day }}>
+        {Array.from({ length: 14 }, (_, i) => {
+          const speed = 14 + rnd(`ms${i}`) * 22, size = 10 + rnd(`mz${i}`) * 34;
+          const y = 1160 - ((t * speed + rnd(`my${i}`) * 1300) % 1300);
+          const x = rnd(`mx${i}`) * 1920 + Math.sin(t * 0.4 + i) * 26;
+          return <circle key={i} cx={x} cy={y} r={size} fill="#fff6dc" opacity={0.1 + rnd(`mo${i}`) * 0.14} style={{ filter: `blur(${size * 0.35}px)` }} />;
+        })}
+      </svg>
       {/* the gap before "From scratch": near black */}
       <AbsoluteFill style={{ background: C.night, opacity: gap * 0.92 }} />
       {/* a flash on the drop */}
