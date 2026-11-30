@@ -442,8 +442,14 @@ const AppHome: React.FC<{ w: number; h: number; on: number; secs: number; t: num
           <div style={{ fontFamily: F.ui, fontWeight: 700, fontSize: 13 * scale, color: C.ink2 }}>Mb/s</div>
         </div>
       </div>
-      <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: 70 * scale, padding: `${14 * scale}px ${44 * scale}px`, borderRadius: 999,
-        background: C.cream0, fontFamily: F.display, fontWeight: 700, fontSize: 22 * scale, color: C.orangeDeep, boxShadow: "0 12px 24px -12px rgba(120,50,0,.6)", whiteSpace: "nowrap" }}>
+      {/* the app's chunky pill, centred on the hero card's bottom edge */}
+      <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: 97 * scale, height: 54 * scale, width: Math.min(w * 0.62, 300 * scale),
+        display: "flex", alignItems: "center", justifyContent: "center", gap: 10 * scale, borderRadius: 999,
+        background: `linear-gradient(180deg, #fffdf8, ${C.cream1})`, fontFamily: F.display, fontWeight: 700, fontSize: 21 * scale, color: C.orangeDeep,
+        boxShadow: `0 ${10 * scale}px ${22 * scale}px -${10 * scale}px rgba(120,50,0,.65), inset 0 -${3 * scale}px 0 rgba(220,150,80,.25)`, whiteSpace: "nowrap" }}>
+        <svg width={20 * scale} height={20 * scale} viewBox="0 0 24 24" fill="none" stroke={C.orangeDeep} strokeWidth={2.6} strokeLinecap="round">
+          <path d="M12 3v8" /><path d="M6.4 6.6a8 8 0 1 0 11.2 0" />
+        </svg>
         {on > 0.5 ? "Disconnect" : "Connect"}
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 24 * scale, textAlign: "center", fontFamily: F.mono, fontSize: 13 * scale, color: C.burnt }}>
@@ -462,8 +468,8 @@ const AppShot: React.FC = () => {
   const secs = Math.max(0, Math.floor((f - click) / 60));
   const t = f / 60;
   // cursor glides to the laptop's Connect button and taps on the beat
-  const cx = interpolate(f, [a + 6, click - 4], [1100, 652], { ...clamp, easing: ease.inOut });
-  const cy = interpolate(f, [a + 6, click - 4], [1000, 772], { ...clamp, easing: ease.inOut });
+  const cx = interpolate(f, [a + 6, click - 4], [1100, 655], { ...clamp, easing: ease.inOut });
+  const cy = interpolate(f, [a + 6, click - 4], [1000, 750], { ...clamp, easing: ease.inOut });
   const press = 1 - 0.18 * Math.max(0, 1 - Math.abs(f - click) / 6);
   return (
     <AbsoluteFill>
@@ -492,7 +498,7 @@ const AppShot: React.FC = () => {
         <path d="M3 2l7.5 19 2.6-7.7L21 10.6z" fill={C.navy1} stroke="#fff" strokeWidth={1.4} strokeLinejoin="round" />
       </svg>
       {f >= click && f < click + 24 && (
-        <div style={{ position: "absolute", left: 660 - 60 * prog(f, click, click + 24), top: 788 - 60 * prog(f, click, click + 24), width: 120 * prog(f, click, click + 24), height: 120 * prog(f, click, click + 24),
+        <div style={{ position: "absolute", left: 660 - 60 * prog(f, click, click + 24), top: 755 - 60 * prog(f, click, click + 24), width: 120 * prog(f, click, click + 24), height: 120 * prog(f, click, click + 24),
           borderRadius: "50%", border: `3px solid ${C.orange}`, opacity: 1 - prog(f, click, click + 24) }} />
       )}
     </AbsoluteFill>
