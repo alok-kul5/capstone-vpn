@@ -16,7 +16,7 @@ const Shot: React.FC<{ a: number; b: number; children: React.ReactNode; push?: n
   const o = cutOut ? 0 : prog(f, b - 8, b, ease.in);
   const s = 1 + push * (1 - i) - 0.03 * o;
   return (
-    <AbsoluteFill style={{ opacity: Math.min(1, i * 1.6) * (1 - o), transform: `scale(${s})`, filter: `blur(${(1 - i) * 9 + o * 10}px)` }}>
+    <AbsoluteFill style={{ opacity: Math.min(1, i * 1.6) * (1 - o), transform: `scale(${s})` }}>
       {children}
     </AbsoluteFill>
   );
@@ -33,70 +33,134 @@ const Mono: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }>
 );
 
 /* ----------------------------------------------------------------------------
-   1–3. Traffic in the open (night)
+   Path helpers: sample a chain of cubic Béziers once, then walk it by length.
    ------------------------------------------------------------------------- */
-const LABELS = ["GET /login", "user=alok", "pass=sunrise42", "DNS? bank.example", "GET /mail", "token=8f2c…", "POST /form", "cookie: sid=91a"];
-const laneY = (lane: number, x: number, t: number) => 520 + lane * 92 + Math.sin(x / 380 + lane * 1.3 + t * 0.4) * 26;
+type Pt = [number, number];
+type Path = { pts: Pt[]; len: number[]; total: number };
+const samplePath = (segs: number[][], n = 60): Path => {
+  const pts: Pt[] = [];
+  for (const [x0, y0, x1, y1, x2, y2, x3, y3] of segs) {
+    for (let i = pts.length ? 1 : 0; i <= n; i++) {
+      const t = i / n, u = 1 - t;
+      pts.push([u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3, u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3]);
+    }
+  }
+  const len = [0];
+  for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  return { pts, len, total: len[len.length - 1] };
+};
+const pointAt = (p: Path, u: number): Pt => {
+  const d = Math.max(0, Math.min(1, u)) * p.total;
+  let i = 1;
+  while (i < p.len.length - 1 && p.len[i] < d) i++;
+  const k = (d - p.len[i - 1]) / (p.len[i] - p.len[i - 1] || 1);
+  return [p.pts[i - 1][0] + (p.pts[i][0] - p.pts[i - 1][0]) * k, p.pts[i - 1][1] + (p.pts[i][1] - p.pts[i - 1][1]) * k];
+};
+const toD = (pts: Pt[]) => pts.map((q, i) => `${i ? "L" : "M"}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join("");
 
-const Lanes: React.FC = () => {
+/* ----------------------------------------------------------------------------
+   1–4. The open internet (night): one route, read at every hop
+   ------------------------------------------------------------------------- */
+const ROUTE = samplePath([
+  [240, 660, 440, 660, 440, 560, 640, 560],
+  [640, 560, 820, 560, 820, 700, 1000, 700],
+  [1000, 700, 1180, 700, 1160, 560, 1340, 560],
+  [1340, 560, 1520, 560, 1490, 660, 1690, 660],
+]);
+const HOPS = [{ x: 640, y: 560, name: "café Wi-Fi" }, { x: 1000, y: 700, name: "ISP" }, { x: 1340, y: 560, name: "router" }];
+const HOP_U = HOPS.map((h) => {
+  let best = 0, bd = 1e9;
+  ROUTE.pts.forEach((q, i) => { const d = Math.hypot(q[0] - h.x, q[1] - h.y); if (d < bd) { bd = d; best = ROUTE.len[i] / ROUTE.total; } });
+  return best;
+});
+const PACKETS = ["GET /login", "pass=sunrise42", "cookie: sid=91a"];
+const PERIOD = 5.4; // seconds for a packet to cross
+const packetU = (k: number, t: number) => ((t - 0.4 - k * 1.8) / PERIOD) % 1;
+
+const Server: React.FC<{ x: number; y: number; color?: string }> = ({ x, y, color = C.cream0 }) => (
+  <g transform={`translate(${x},${y})`} fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round">
+    {[-38, -6, 26].map((yy) => <rect key={yy} x={-54} y={yy} width={108} height={26} rx={7} />)}
+    {[-25, 7, 39].map((yy) => <circle key={yy} cx={34} cy={yy} r={3} fill={color} stroke="none" />)}
+  </g>
+);
+
+const Route: React.FC = () => {
   const f = useCurrentFrame();
   const t = f / 60;
-  const scanX = interpolate(f, [bar(S.read) + 10, bar(S.built) - 6], [-260, 2180], clamp);
-  const converge = prog(f, bar(S.built), bar(S.scratch), ease.inOut);
-  const lanes = [0, 1, 2, 3];
+  const draw = prog(f, 4, 50, ease.inOut);
+  const reading = f >= bar(S.read);
+  // bar 4: the hops drop away and the route pulls straight; bar 5: it shrinks to a point
+  const clear = prog(f, bar(S.built), at(S.built, 2), ease.inOut);
+  const flat = prog(f, at(S.built, 1), at(S.built, 3.5), ease.inOut);
+  const shrink = prog(f, at(S.built, 3), at(S.scratch, 1.5), ease.inOut);
+  const pts: Pt[] = ROUTE.pts
+    .slice(0, Math.max(2, Math.ceil(ROUTE.pts.length * draw)))
+    .map(([x, y]) => [960 + (x - 960) * (1 - shrink * 0.994), y + (660 - y) * flat]);
+  const ends = 1 - clear;
   return (
     <svg width="1920" height="1080" style={{ position: "absolute" }}>
-      {lanes.map((l) => {
-        let d = "";
-        for (let x = -40; x <= 1960; x += 40) d += `${x === -40 ? "M" : "L"}${x},${(laneY(l, x, t) * (1 - converge) + 760 * converge).toFixed(1)}`;
-        return <path key={l} d={d} fill="none" stroke={C.nv3} strokeOpacity={0.35} strokeWidth={2} strokeDasharray="2 14" strokeLinecap="round" />;
-      })}
-      {lanes.flatMap((l) => [0, 1, 2].map((k) => {
-        // one speed per lane and even spacing, so labels in a lane never overlap
-        const speed = 190 + rnd(`sp${l}`) * 90;
-        const x = ((t * speed + l * 330 + k * 800) % 2400) - 240;
-        const y = laneY(l, x, t) * (1 - converge) + 760 * converge;
-        const label = LABELS[(l * 3 + k) % LABELS.length];
-        const read = Math.max(0, 1 - Math.abs(x - scanX) / 170) * (f > bar(S.read) ? 1 : 0);
-        const seen = f > bar(S.read) && x < scanX - 60 && scanX > -200;
-        const hot = Math.max(read, seen ? 0.75 : 0);
+      {/* the route */}
+      <path d={toD(pts)} fill="none" stroke={C.nv2} strokeOpacity={0.55 - shrink * 0.2} strokeWidth={3} strokeDasharray={shrink > 0.5 ? "0" : "3 12"} strokeLinecap="round" />
+      {/* the point the route becomes */}
+      {shrink > 0.6 && <circle cx={960} cy={660} r={7 + 3 * Math.sin(t * 5)} fill={C.sun1} opacity={prog(f, at(S.built, 3.6), at(S.scratch, 1.5))} style={{ filter: "drop-shadow(0 0 14px #ffb43a)" }} />}
+      {/* ends */}
+      <g opacity={prog(f, 8, 26) * ends} transform={`translate(0 ${clear * 30})`}>
+        <Laptop x={240} y={600} s={0.62} />
+        <text x={240} y={712} textAnchor="middle" fontFamily={F.body} fontSize={26} fill={C.nv2}>you</text>
+        <Server x={1690} y={598} />
+        <text x={1690} y={712} textAnchor="middle" fontFamily={F.body} fontSize={26} fill={C.nv2}>a website</text>
+      </g>
+      {/* hops: they start watching once the caption says so */}
+      {HOPS.map((h, i) => {
+        const pop = prog(f, 16 + i * 8, 34 + i * 8);
+        const gone = prog(f, bar(S.built) + i * 4, bar(S.built) + 14 + i * 4, ease.in);
+        const watch = prog(f, bar(S.read) + i * 6, bar(S.read) + 16 + i * 6);
+        // the packet that most recently crossed this hop (after reading began)
+        let last = -1, lastAt = -1;
+        PACKETS.forEach((_, k) => {
+          const u = packetU(k, t);
+          const crossed = u >= HOP_U[i] && u < HOP_U[i] + 0.5;
+          const when = t - ((u - HOP_U[i]) * PERIOD);
+          if (reading && crossed && when * 60 >= bar(S.read) && when > lastAt) { last = k; lastAt = when; }
+        });
+        const chipIn = last >= 0 ? prog(f, lastAt * 60, lastAt * 60 + 12) : 0;
+        const s = pop * (1 - gone);
         return (
-          <g key={`${l}${k}`} transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`} opacity={1 - converge * 0.7}>
-            <circle r={8} fill={hot > 0.1 ? C.sun3 : C.cream0} />
-            <rect x={16} y={-22} width={label.length * 16.9 + 24} height={44} rx={10} fill={hot > 0.1 ? "rgba(255,138,31,.16)" : "rgba(255,255,255,.06)"} stroke={hot > 0.1 ? C.orange : "rgba(255,255,255,.12)"} />
-            <text x={28} y={9} fontFamily={F.mono} fontSize={28} fill={hot > 0.1 ? C.sun1 : C.nv2}>{label}</text>
+          <g key={h.name} transform={`translate(${h.x} ${h.y}) scale(${0.6 + 0.4 * s})`} opacity={s}>
+            <circle r={22 + watch * 6 * (0.5 + 0.5 * Math.sin(t * 6 + i))} fill="none" stroke={C.orange} strokeOpacity={watch * 0.35} strokeWidth={2} />
+            <circle r={16} fill={C.navy0} stroke={watch > 0.5 ? C.orange : C.nv2} strokeWidth={3} />
+            <circle r={5} fill={watch > 0.5 ? C.sun2 : C.nv2} />
+            <text y={h.y > 600 ? 60 : -40} textAnchor="middle" fontFamily={F.body} fontSize={26} fill={C.nv2}>{h.name}</text>
+            {last >= 0 && (
+              <g opacity={chipIn} transform={`translate(0 ${(h.y > 600 ? 1 : -1) * (100 + (1 - chipIn) * -20)})`}>
+                <line x1={0} y1={h.y > 600 ? -60 : 60} x2={0} y2={h.y > 600 ? -24 : 24} stroke={C.orange} strokeWidth={2} strokeDasharray="4 5" />
+                <rect x={-(PACKETS[last].length * 8.6 + 22)} y={-24} width={PACKETS[last].length * 17.2 + 44} height={48} rx={12} fill="rgba(255,138,31,.16)" stroke={C.orange} strokeWidth={1.5} />
+                <text y={9} textAnchor="middle" fontFamily={F.mono} fontSize={28} fill={C.sun1}>{PACKETS[last]}</text>
+              </g>
+            )}
           </g>
         );
-      }))}
-      {f > bar(S.read) && f < bar(S.built) && (
-        <g mask="url(#vfade)">
-          <rect x={scanX - 110} y={360} width={220} height={640} fill="url(#scan)" />
-          <rect x={scanX - 6} y={360} width={12} height={640} fill={C.orange} opacity={0.25} style={{ filter: "blur(5px)" }} />
-          <rect x={scanX - 1} y={360} width={2} height={640} fill="#ffc06a" opacity={0.9} />
-        </g>
-      )}
-      <defs>
-        <linearGradient id="vfadeG" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.25" stopColor="#fff" stopOpacity="1" />
-          <stop offset="0.75" stopColor="#fff" stopOpacity="1" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-        <mask id="vfade" maskUnits="userSpaceOnUse" x="0" y="0" width="1920" height="1080">
-          <rect x={0} y={360} width={1920} height={640} fill="url(#vfadeG)" />
-        </mask>
-        <linearGradient id="scan" x1="0" x2="1">
-          <stop offset="0" stopColor="#ff8a1f" stopOpacity="0" />
-          <stop offset="0.5" stopColor="#ff8a1f" stopOpacity="0.16" />
-          <stop offset="1" stopColor="#ff8a1f" stopOpacity="0" />
-        </linearGradient>
-      </defs>
+      })}
+      {/* packets riding the route, in plain text */}
+      {PACKETS.map((label, k) => {
+        const u = packetU(k, t);
+        if (u < 0 || draw < 1 || f > bar(S.built) + 10) return null;
+        const [x, y] = pointAt(ROUTE, u);
+        const w = label.length * 17.2 + 40;
+        const o = Math.min(1, u * 14, (1 - u) * 14) * (1 - prog(f, bar(S.built) - 4, bar(S.built) + 8));
+        return (
+          <g key={label} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} opacity={o}>
+            <rect x={-w / 2} y={-23} width={w} height={46} rx={23} fill="rgba(14,24,48,.92)" stroke="rgba(255,255,255,.28)" strokeWidth={1.5} />
+            <text y={9} textAnchor="middle" fontFamily={F.mono} fontSize={27} fill={C.cream0}>{label}</text>
+          </g>
+        );
+      })}
     </svg>
   );
 };
 
 /* ----------------------------------------------------------------------------
-   5. The tunnel forms (riser)
+   5. The tunnel: the point stretches into a lit tube (riser)
    ------------------------------------------------------------------------- */
 const Laptop: React.FC<{ x: number; y: number; s?: number; color?: string }> = ({ x, y, s = 1, color = C.cream0 }) => (
   <g transform={`translate(${x},${y}) scale(${s})`} fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round">
@@ -113,18 +177,26 @@ const Board: React.FC<{ x: number; y: number; s?: number; color?: string }> = ({
   </g>
 );
 
+const TUBE = samplePath([[490, 640, 760, 640, 760, 600, 960, 600], [960, 600, 1160, 600, 1160, 640, 1430, 640]]);
+const TUBE_D = toD(TUBE.pts);
+
 const Tunnel: React.FC = () => {
   const f = useCurrentFrame();
-  const draw = prog(f, at(S.riser, 0), at(S.riser, 5), ease.inOut);
-  const glow = prog(f, at(S.riser, 2), bar(S.drop));
-  const path = "M470,640 C760,520 1160,760 1450,640";
-  const len = 1060;
-  const chips = ["X25519", "ChaCha20-Poly1305", "HKDF-SHA256"];
   const t = f / 60;
-  // the last two beats: the tunnel pulls into one bright point at the centre, which the drop opens into the sun
+  const a = bar(S.riser);
+  // the point from "From scratch." stretches out to both ends
+  const stretch = prog(f, a, a + 34, ease.out);
+  const lift = prog(f, a, a + 34, ease.inOut);
+  const ends = prog(f, a + 22, a + 40);
+  const glow = prog(f, at(S.riser, 2), bar(S.drop));
+  const chips = ["X25519", "ChaCha20-Poly1305", "HKDF-SHA256"];
+  // the last two beats: the tube pulls into one bright point, which the drop opens into the sun
   const col = prog(f, at(S.riser, 6), bar(S.drop), ease.in);
   const fade = 1 - prog(f, at(S.riser, 6), at(S.riser, 7.2));
   const core = prog(f, at(S.riser, 6.5), bar(S.drop), ease.in);
+  const sx = Math.max(0.006, stretch * (1 - 0.985 * col));
+  const sy = Math.max(0.15, Math.min(1, stretch * 3)) * (1 - 0.7 * col);
+  const cy = 660 + (620 - 660) * lift - 80 * col;
   return (
     <AbsoluteFill>
       <svg width="1920" height="1080" style={{ position: "absolute" }}>
@@ -135,29 +207,43 @@ const Tunnel: React.FC = () => {
             <stop offset="1" stopColor="#ff9330" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <g transform={`translate(960 ${640 - 100 * col}) scale(${1 - 0.985 * col} ${1 - 0.7 * col}) translate(-960 -640)`}>
-        <path d={path} fill="none" stroke={C.orange} strokeOpacity={0.25 + glow * 0.4} strokeWidth={70} strokeLinecap="round"
-          strokeDasharray={len} strokeDashoffset={len * (1 - draw)} style={{ filter: `blur(${14 - glow * 4}px)` }} />
-        <path d={path} fill="none" stroke={C.sun1} strokeWidth={4} strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - draw)} />
-        {draw > 0.98 && [0, 1, 2, 3, 4].map((k) => {
-          const p = ((t * 0.55 + k / 5) % 1);
-          const x = 470 + p * 980, y = 640 + Math.sin(p * Math.PI * 2) * -40 * (1 - Math.abs(p - 0.5));
-          return <circle key={k} cx={x} cy={y} r={6} fill="#fff4d6" opacity={0.9} />;
-        })}
+        <g transform={`translate(960 ${cy}) scale(${sx} ${sy}) translate(-960 -620)`}>
+          {/* outer bloom */}
+          <path d={TUBE_D} fill="none" stroke={C.orange} strokeOpacity={0.1 + glow * 0.12} strokeWidth={110} strokeLinecap="round" style={{ filter: "blur(22px)" }} />
+          {/* the tube: two fine gold walls around a dark core */}
+          <path d={TUBE_D} fill="none" stroke="rgba(255,212,81,.7)" strokeWidth={50} strokeLinecap="round" />
+          <path d={TUBE_D} fill="none" stroke="#0f1a33" strokeWidth={46} strokeLinecap="round" />
+          <path d={TUBE_D} fill="none" stroke={C.orange} strokeOpacity={0.12 + glow * 0.1} strokeWidth={46} strokeLinecap="round" />
+          {/* light running through it */}
+          <path d={TUBE_D} fill="none" stroke="#ffd98a" strokeOpacity={0.55} strokeWidth={14} strokeLinecap="round"
+            strokeDasharray="90 300" strokeDashoffset={-t * 520} style={{ filter: "blur(4px)" }} />
+          {/* sealed packets travelling inside */}
+          {[0, 1, 2, 3].map((k) => {
+            const u = (t * 0.32 + k / 4) % 1;
+            const [x, y] = pointAt(TUBE, u);
+            const o = Math.min(1, u * 10, (1 - u) * 10);
+            return (
+              <g key={k} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`} opacity={o * ends}>
+                <rect x={-22} y={-13} width={44} height={26} rx={13} fill={C.orange} />
+                <rect x={-8} y={-5} width={13} height={11} rx={2.5} fill={C.cream0} />
+                <path d="M-5 -5 v-3 a3.5 3.5 0 0 1 7 0 v3" stroke={C.cream0} strokeWidth={2.4} fill="none" />
+              </g>
+            );
+          })}
         </g>
-        <g opacity={fade}>
+        <g opacity={ends * fade}>
           <Laptop x={360} y={640} />
           <Board x={1560} y={640} />
         </g>
         <circle cx={960} cy={540} r={20 + core * 150} fill="url(#core)" opacity={core} />
       </svg>
-      <Mono style={{ position: "absolute", left: 220, width: 280, top: 720, textAlign: "center", color: C.nv2, fontSize: 26, opacity: draw * fade }}>your device</Mono>
-      <Mono style={{ position: "absolute", left: 1400, width: 320, top: 720, textAlign: "center", color: C.nv2, fontSize: 26, opacity: draw * fade }}>Raspberry Pi gateway</Mono>
+      <Mono style={{ position: "absolute", left: 220, width: 280, top: 720, textAlign: "center", color: C.nv2, fontSize: 26, opacity: ends * fade }}>your device</Mono>
+      <Mono style={{ position: "absolute", left: 1400, width: 320, top: 720, textAlign: "center", color: C.nv2, fontSize: 26, opacity: ends * fade }}>Raspberry Pi gateway</Mono>
       <div style={{ position: "absolute", top: 830, left: 0, right: 0, display: "flex", justifyContent: "center", gap: 22, opacity: fade }}>
         {chips.map((c, i) => {
           const e = envelope(f, at(S.riser, 4 + i * 1.33), bar(S.drop) - 2, 10);
           return (
-            <div key={c} style={{ opacity: e.v, transform: `translateY(${Math.round(e.rise)}px)`, filter: `blur(${e.blur}px)`,
+            <div key={c} style={{ opacity: e.v, transform: `translateY(${Math.round(e.rise)}px)`,
               fontFamily: F.mono, fontSize: 30, color: C.sun1, padding: "14px 26px", borderRadius: 999,
               border: "1.5px solid rgba(255,180,58,.55)", background: "rgba(255,138,31,.10)" }}>{c}</div>
           );
@@ -468,8 +554,9 @@ const AppShot: React.FC = () => {
   const secs = Math.max(0, Math.floor((f - click) / 60));
   const t = f / 60;
   // cursor glides to the laptop's Connect button and taps on the beat
-  const cx = interpolate(f, [a + 6, click - 4], [1100, 655], { ...clamp, easing: ease.inOut });
-  const cy = interpolate(f, [a + 6, click - 4], [1000, 750], { ...clamp, easing: ease.inOut });
+  // after the tap the cursor slides off the button so it never sits on the label
+  const cx = interpolate(f, [a + 6, click - 4, click + 12, click + 44], [1100, 655, 655, 1010], { ...clamp, easing: ease.inOut });
+  const cy = interpolate(f, [a + 6, click - 4, click + 12, click + 44], [1000, 750, 750, 900], { ...clamp, easing: ease.inOut });
   const press = 1 - 0.18 * Math.max(0, 1 - Math.abs(f - click) / 6);
   // the shot leaves by flying into the laptop's orb, which becomes the end card's sun
   const dive = prog(f, b - 22, b, ease.in);
@@ -587,18 +674,18 @@ const Hero: React.FC = () => {
 export const Shots: React.FC = () => (
   <>
     <Hero />
-    <Shot a={0} b={bar(S.scratch)} push={0}>
-      <Lanes />
+    <Shot a={0} b={bar(S.riser)} push={0} cutOut>
+      <Route />
       <Caption text="Every day, your traffic crosses networks *you don't control.*" start={14} out={bar(S.read)} step={6} y={170} />
       <Caption text="Anyone in between can *read it.*" start={bar(S.read) + 4} out={bar(S.built)} step={6} y={190} />
       <Caption text="So we built our own *VPN.*" start={bar(S.built) + 2} out={bar(S.scratch)} step={5} y={360} size={92} />
     </Shot>
-    <Shot a={bar(S.scratch)} b={bar(S.riser)} push={0.02}>
+    <Shot a={bar(S.scratch)} b={bar(S.riser)} push={0.02} cutOut>
       <AbsoluteFill style={{ justifyContent: "center" }}>
         <Line words={words("From *scratch.*", bar(S.scratch) + 8, 14)} out={bar(S.riser)} size={110} color={C.cream0} accent={C.sun2} />
       </AbsoluteFill>
     </Shot>
-    <Shot a={bar(S.riser)} b={bar(S.drop)} cutOut>
+    <Shot a={bar(S.riser)} b={bar(S.drop)} cutIn cutOut>
       <Tunnel />
       <Caption text="Our own protocol, *from first principles.*" start={bar(S.riser) + 10} out={at(S.riser, 6.5)} step={5} y={200} />
     </Shot>

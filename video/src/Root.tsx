@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Audio, Composition, interpolate, staticFile, useCurrentFrame } from "remotion";
-import { Dither, FontFaces, Grain, Vignette } from "./lib";
+import { FontFaces, Vignette } from "./lib";
 import { World } from "./world";
 import { Shots } from "./shots";
 import { DURATION, FPS } from "./timing";
@@ -14,8 +14,6 @@ const Film: React.FC<{ audio: boolean }> = ({ audio }) => {
       <World />
       <Shots />
       <Vignette strength={0.42} />
-      <Grain opacity={0.08} />
-      <Dither />
       <AbsoluteFill style={{ background: "#070c1a", opacity: out }} />
       {audio && <Audio src={staticFile("music/mix.wav")} />}
     </AbsoluteFill>
