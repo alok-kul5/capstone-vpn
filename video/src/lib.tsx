@@ -4,7 +4,12 @@ import React from "react";
 import { interpolate, Easing, staticFile, useCurrentFrame, random } from "remotion";
 import { loadFont } from "@remotion/google-fonts/InstrumentSerif";
 
+import { loadFont as loadGeist } from "@remotion/google-fonts/Geist";
+import { loadFont as loadGeistMono } from "@remotion/google-fonts/GeistMono";
+
 const serif = loadFont("italic", { weights: ["400"], subsets: ["latin"] });
+const geist = loadGeist("normal", { weights: ["400", "500", "600"], subsets: ["latin"] });
+const geistMono = loadGeistMono("normal", { weights: ["400", "500"], subsets: ["latin"] });
 
 export const C = {
   sun1: "#ffd451", sun2: "#ffb43a", sun3: "#ff9330", sun4: "#ff7438",
@@ -19,8 +24,10 @@ export const C = {
 
 export const F = {
   display: "Outfit, sans-serif",
-  ui: "'Plus Jakarta Sans', sans-serif",
-  mono: "'JetBrains Mono', monospace",
+  ui: "'Plus Jakarta Sans', sans-serif", // the app's own UI font (app mock-ups only)
+  appMono: "'JetBrains Mono', monospace",
+  body: `${geist.fontFamily}, sans-serif`, // explanations
+  mono: `${geistMono.fontFamily}, monospace`, // diagram labels
   serif: `${serif.fontFamily}, serif`,
 };
 
@@ -68,14 +75,17 @@ export const Line: React.FC<{
       gap: `0 ${size * 0.26}px`, fontFamily: F.display, fontWeight: weight, fontSize: size, lineHeight: 1.08,
       letterSpacing: "-0.03em", color, ...style }}>
       {words.map((w, i) => {
-        const e = envelope(f, w.at, out);
+        // each word rises out of its own mask, lands exactly, and leaves upward
+        const inP = prog(f, w.at, w.at + 18);
+        const outP = prog(f, out - 10, out, ease.in);
+        const y = (1 - inP) * 105 - outP * 105;
         return (
-          <span key={i} style={{
-            display: "inline-block", opacity: e.v, filter: `blur(${e.blur}px)`,
-            transform: `translateY(${Math.round(e.rise + e.lift)}px)`,
+          <span key={i} style={{ display: "inline-block", overflow: "hidden", paddingBottom: "0.14em", marginBottom: "-0.14em",
             ...(w.accent ? { fontFamily: F.serif, fontStyle: "italic", fontWeight: 400, letterSpacing: "-0.01em",
-              color: w.color ?? accent, fontSize: size * 1.12, lineHeight: 0.96 } : {}),
-          }}>{w.t}</span>
+              color: w.color ?? accent, fontSize: size * 1.12, lineHeight: 0.96, paddingRight: "0.06em" } : {}) }}>
+            <span style={{ display: "inline-block", transform: `translateY(${y.toFixed(2)}%)`, opacity: Math.min(1, inP * 3) * (1 - outP),
+              filter: inP < 1 ? `blur(${((1 - inP) * 4).toFixed(2)}px)` : undefined }}>{w.t}</span>
+          </span>
         );
       })}
     </div>
@@ -108,6 +118,26 @@ export const Grain: React.FC<{ opacity?: number }> = ({ opacity = 0.07 }) => {
         <feColorMatrix type="saturate" values="0" />
       </filter>
       <rect width="100%" height="100%" filter={`url(#g${seed})`} />
+    </svg>
+  );
+};
+
+/**
+ * Dither: faint light and dark noise in normal blend, a new pattern every
+ * frame. It breaks the 8-bit steps in the big dark gradients (banding).
+ */
+export const Dither: React.FC = () => {
+  const f = useCurrentFrame();
+  return (
+    <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+      <filter id={`d${f}`} x="0" y="0" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed={f % 97} result="n" />
+        {/* light grains: alpha from the noise above 0.5; dark grains: below */}
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.2 0 0 0 -1.1" result="lite" />
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -2.2 0 0 0 1.1" result="dark" />
+        <feMerge><feMergeNode in="lite" /><feMergeNode in="dark" /></feMerge>
+      </filter>
+      <rect width="100%" height="100%" filter={`url(#d${f})`} opacity={0.05} />
     </svg>
   );
 };

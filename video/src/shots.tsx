@@ -63,8 +63,8 @@ const Lanes: React.FC = () => {
         return (
           <g key={`${l}${k}`} transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`} opacity={1 - converge * 0.7}>
             <circle r={8} fill={hot > 0.1 ? C.sun3 : C.cream0} />
-            <rect x={16} y={-20} width={label.length * 15.6 + 22} height={40} rx={10} fill={hot > 0.1 ? "rgba(255,138,31,.16)" : "rgba(255,255,255,.06)"} stroke={hot > 0.1 ? C.orange : "rgba(255,255,255,.12)"} />
-            <text x={27} y={8} fontFamily={F.mono} fontSize={24} fill={hot > 0.1 ? C.sun1 : C.nv2}>{label}</text>
+            <rect x={16} y={-22} width={label.length * 16.9 + 24} height={44} rx={10} fill={hot > 0.1 ? "rgba(255,138,31,.16)" : "rgba(255,255,255,.06)"} stroke={hot > 0.1 ? C.orange : "rgba(255,255,255,.12)"} />
+            <text x={28} y={9} fontFamily={F.mono} fontSize={28} fill={hot > 0.1 ? C.sun1 : C.nv2}>{label}</text>
           </g>
         );
       }))}
@@ -151,14 +151,14 @@ const Tunnel: React.FC = () => {
         </g>
         <circle cx={960} cy={540} r={20 + core * 150} fill="url(#core)" opacity={core} />
       </svg>
-      <Mono style={{ position: "absolute", left: 260, width: 200, top: 720, textAlign: "center", color: C.nv2, fontSize: 20, opacity: draw * fade }}>your device</Mono>
-      <Mono style={{ position: "absolute", left: 1440, width: 240, top: 720, textAlign: "center", color: C.nv2, fontSize: 20, opacity: draw * fade }}>Raspberry Pi gateway</Mono>
+      <Mono style={{ position: "absolute", left: 220, width: 280, top: 720, textAlign: "center", color: C.nv2, fontSize: 26, opacity: draw * fade }}>your device</Mono>
+      <Mono style={{ position: "absolute", left: 1400, width: 320, top: 720, textAlign: "center", color: C.nv2, fontSize: 26, opacity: draw * fade }}>Raspberry Pi gateway</Mono>
       <div style={{ position: "absolute", top: 830, left: 0, right: 0, display: "flex", justifyContent: "center", gap: 22, opacity: fade }}>
         {chips.map((c, i) => {
           const e = envelope(f, at(S.riser, 4 + i * 1.33), bar(S.drop) - 2, 10);
           return (
             <div key={c} style={{ opacity: e.v, transform: `translateY(${Math.round(e.rise)}px)`, filter: `blur(${e.blur}px)`,
-              fontFamily: F.mono, fontSize: 26, color: C.sun1, padding: "12px 22px", borderRadius: 999,
+              fontFamily: F.mono, fontSize: 30, color: C.sun1, padding: "14px 26px", borderRadius: 999,
               border: "1.5px solid rgba(255,180,58,.55)", background: "rgba(255,138,31,.10)" }}>{c}</div>
           );
         })}
@@ -190,7 +190,7 @@ const Reveal: React.FC = () => {
         <div style={{ fontFamily: F.display, fontWeight: 700, fontSize: 150, letterSpacing: "-0.04em", color: C.navy1,
           opacity: name.v, filter: `blur(${name.blur}px)` }}>CapstoneVPN</div>
       </div>
-      <div style={{ position: "absolute", top: 690, left: 0, right: 0, textAlign: "center", fontFamily: F.ui, fontWeight: 600, fontSize: 34,
+      <div style={{ position: "absolute", top: 690, left: 0, right: 0, textAlign: "center", fontFamily: F.body, fontWeight: 500, fontSize: 38,
         color: C.navy2, opacity: tag.v, filter: `blur(${tag.blur}px)`, transform: `translateY(${Math.round(tag.rise)}px)` }}>
         A Layer-3 VPN with its own protocol
       </div>
@@ -203,7 +203,7 @@ const Reveal: React.FC = () => {
    ------------------------------------------------------------------------- */
 const NavyCard: React.FC<{ w: number; h: number; y: number; children: React.ReactNode }> = ({ w, h, y, children }) => (
   <div style={{ position: "absolute", left: (1920 - w) / 2, top: y, width: w, height: h, borderRadius: 52,
-    background: `linear-gradient(180deg, ${C.navy2}, ${C.navy0})`, boxShadow: "0 50px 90px -40px rgba(60,20,20,.75), 0 12px 30px -12px rgba(40,20,40,.4)", overflow: "hidden" }}>
+    overflow: "hidden" }}>
     {children}
   </div>
 );
@@ -222,7 +222,7 @@ const Handshake: React.FC = () => {
     return (
       <g transform={`translate(${x},${y})`} opacity={p > 0 && p < 1 ? 1 : 0}>
         <rect x={-14} y={-14} width={28} height={28} rx={8} fill={dir === 1 ? C.sun2 : "#9fd6e8"} />
-        <text y={-30} textAnchor="middle" fontFamily={F.mono} fontSize={20} fill={C.nv2}>{label}</text>
+        <text y={-30} textAnchor="middle" fontFamily={F.mono} fontSize={27} fill={C.nv2}>{label}</text>
       </g>
     );
   };
@@ -237,9 +237,9 @@ const Handshake: React.FC = () => {
           <Laptop x={L} y={Y} s={0.85} />
           <Board x={R} y={Y} s={0.8} />
         </svg>
-        <Mono style={{ position: "absolute", left: L - 120, width: 240, top: Y + 70, textAlign: "center", color: C.nv3, fontSize: 19 }}>your device</Mono>
-        <Mono style={{ position: "absolute", left: R - 140, width: 280, top: Y + 70, textAlign: "center", color: C.nv3, fontSize: 19 }}>gateway</Mono>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 420, textAlign: "center", fontFamily: F.ui, fontWeight: 700, fontSize: 26,
+        <Mono style={{ position: "absolute", left: L - 120, width: 240, top: Y + 70, textAlign: "center", color: C.nv2, fontSize: 26 }}>your device</Mono>
+        <Mono style={{ position: "absolute", left: R - 140, width: 280, top: Y + 70, textAlign: "center", color: C.nv2, fontSize: 26 }}>gateway</Mono>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 420, textAlign: "center", fontFamily: F.body, fontWeight: 600, fontSize: 28,
           color: C.sun2, opacity: up, letterSpacing: "0.04em" }}>SESSION UP · KEYS ONLY THESE TWO SHARE</div>
       </NavyCard>
     </AbsoluteFill>
@@ -270,8 +270,7 @@ const Rekey: React.FC = () => {
     <AbsoluteFill>
       <Caption text="Fresh keys every *two minutes.*" start={a + 4} out={b} dark />
       <svg width="1920" height="1080" style={{ position: "absolute" }}>
-        <circle cx={960} cy={640} r={R + 36} fill={C.cream0} style={{ filter: "drop-shadow(0 30px 40px rgba(150,60,0,.35))" }} />
-        <circle cx={960} cy={640} r={R} fill="none" stroke={C.cream2} strokeWidth={22} />
+        <circle cx={960} cy={640} r={R} fill="none" stroke={C.navy3} strokeWidth={22} />
         <circle cx={960} cy={640} r={R} fill="none" stroke={C.orange} strokeWidth={22} strokeLinecap="round"
           strokeDasharray={circ} strokeDashoffset={circ * p} transform="rotate(-90 960 640)" />
       </svg>
@@ -279,11 +278,11 @@ const Rekey: React.FC = () => {
         <div style={{ height: 64, display: "flex", justifyContent: "center", opacity: swap, transform: `translateY(${Math.round((1 - swap) * -18)}px)` }}>
           <KeyGlyph s={0.9} color={k === 0 ? C.orange : C.orangeDeep} />
         </div>
-        <div style={{ fontFamily: F.display, fontWeight: 600, fontSize: 64, color: C.navy1, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>
+        <div style={{ fontFamily: F.display, fontWeight: 600, fontSize: 64, color: "#fff", fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>
           {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}
         </div>
       </div>
-      <Mono style={{ position: "absolute", left: 0, right: 0, top: 900, textAlign: "center", color: C.navy2, fontSize: 24, opacity: prog(f, a + 20, a + 34) }}>
+      <Mono style={{ position: "absolute", left: 0, right: 0, top: 890, textAlign: "center", color: C.navy1, fontFamily: F.body, fontWeight: 500, fontSize: 32, opacity: prog(f, a + 20, a + 34) }}>
         forward secrecy · a key pair for every device
       </Mono>
     </AbsoluteFill>
@@ -318,26 +317,25 @@ const Seal: React.FC = () => {
                   <rect x={-56} y={-30} width={112} height={60} rx={30} fill={C.orange} />
                   <rect x={-34} y={-8} width={22} height={18} rx={4} fill={C.cream0} />
                   <path d="M-29 -8 v-6 a6 6 0 0 1 12 0 v6" stroke={C.cream0} strokeWidth={4} fill="none" />
-                  <text x={4} y={8} fontFamily={F.mono} fontSize={19} fill={C.cream0}>#{seq}</text>
+                  <text x={4} y={8} fontFamily={F.mono} fontSize={23} fill={C.cream0}>#{seq}</text>
                 </g>
               ) : (
                 <g>
                   <rect x={-62} y={-26} width={124} height={52} rx={14} fill={C.cream0} stroke="rgba(20,33,61,.15)" />
-                  <text x={0} y={7} textAnchor="middle" fontFamily={F.mono} fontSize={19} fill={C.ink2}>hello…</text>
+                  <text x={0} y={7} textAnchor="middle" fontFamily={F.mono} fontSize={23} fill={C.ink2}>hello…</text>
                 </g>
               )}
             </g>
           );
         })}
         {/* the gate */}
-        <rect x={gateX - 18} y={470} width={36} height={270} rx={18} fill={C.navy1} />
-        <text x={gateX} y={460} textAnchor="middle" fontFamily={F.mono} fontSize={20} fill={C.navy1}>ChaCha20-Poly1305</text>
+        <text x={gateX} y={460} textAnchor="middle" fontFamily={F.mono} fontSize={28} fill={C.navy1}>ChaCha20-Poly1305</text>
         {/* a replayed copy of #41 arrives from the right and bounces off */}
         {f >= dupAt && (
           <g transform={`translate(${1700 - dp * (1700 - gateX - 80) + bounce * 260},${700})`} opacity={1 - prog(f, dupAt + 70, dupAt + 84)}>
-            <rect x={-60} y={-30} width={120} height={60} rx={30} fill={C.critical} />
-            <text x={0} y={8} textAnchor="middle" fontFamily={F.mono} fontSize={19} fill="#fff">#41 again</text>
-            <text x={0} y={64} textAnchor="middle" fontFamily={F.mono} fontSize={19} fill={C.navy1} opacity={bounce}>replay · dropped</text>
+            <rect x={-76} y={-30} width={152} height={60} rx={30} fill={C.critical} />
+            <text x={0} y={8} textAnchor="middle" fontFamily={F.mono} fontSize={23} fill="#fff">#41 again</text>
+            <text x={0} y={70} textAnchor="middle" fontFamily={F.mono} fontSize={26} fill={C.navy1} opacity={bounce}>replay · dropped</text>
           </g>
         )}
       </svg>
@@ -348,10 +346,12 @@ const Seal: React.FC = () => {
 /* ----------------------------------------------------------------------------
    10. Guard rails: kill switch, DNS, ML
    ------------------------------------------------------------------------- */
-const CreamCard: React.FC<{ x: number; y: number; w: number; h: number; inAt: number; out: number; children: React.ReactNode }> = ({ x, y, w, h, inAt, out, children }) => {
+const CreamCard: React.FC<{ x: number; y: number; w: number; h: number; inAt: number; out: number; children: React.ReactNode; bare?: boolean }> = ({ x, y, w, h, inAt, out, children, bare }) => {
   const f = useCurrentFrame();
   const e = envelope(f, inAt, out, 12, 8);
   const s = 0.9 + 0.1 * prog(f, inAt, inAt + 12);
+  if (bare) // the hero shape is this card's body; only its content fades in
+    return <div style={{ position: "absolute", left: x, top: y, width: w, height: h, padding: 44, opacity: prog(f, inAt, inAt + 12) * (1 - prog(f, out - 8, out)) }}>{children}</div>;
   return (
     <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 40, background: C.cream0,
       boxShadow: "0 30px 60px -30px rgba(150,60,0,.55), 0 4px 14px -6px rgba(150,60,0,.2)", opacity: e.v,
@@ -367,13 +367,13 @@ const CardTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div style={{ fontFamily: F.display, fontWeight: 600, fontSize: 42, color: C.ink1, letterSpacing: "-0.02em", marginTop: 26 }}>{children}</div>
 );
 const CardSub: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div style={{ fontFamily: F.ui, fontWeight: 600, fontSize: 24, color: C.ink2, marginTop: 10, lineHeight: 1.35 }}>{children}</div>
+  <div style={{ fontFamily: F.body, fontWeight: 500, fontSize: 26, color: C.ink2, marginTop: 12, lineHeight: 1.38 }}>{children}</div>
 );
 
 const Guard: React.FC = () => {
   const f = useCurrentFrame();
   const a = bar(S.guard), b = bar(S.app);
-  const c1 = at(S.guard, 1), c2 = at(S.guard, 3), c3 = at(S.guard, 5);
+  const c2 = at(S.guard, 1), c1 = at(S.guard, 3), c3 = at(S.guard, 5);
   const tog = prog(f, c1 + 14, c1 + 24);
   const W = 500, H = 470, Y = 330;
   const spark = Array.from({ length: 28 }, (_, i) => 70 - 18 * Math.sin(i * 0.9) * (0.6 + rnd(`sp${i}`) * 0.5) - (i === 19 ? 46 : 0));
@@ -389,7 +389,7 @@ const Guard: React.FC = () => {
         <CardTitle>Kill switch</CardTitle>
         <CardSub>If the tunnel drops, your traffic stops. Nothing leaks out in the clear.</CardSub>
       </CreamCard>
-      <CreamCard x={710} y={Y} w={W} h={H} inAt={c2} out={b}>
+      <CreamCard x={710} y={Y} w={W} h={H} inAt={c2} out={b} bare>
 <Icon><svg width={70} height={70} viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill={C.orange} /><path d="m8.5 12 2.4 2.4 4.6-4.8" stroke="#fff" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg></Icon>
         <CardTitle>No DNS leaks</CardTitle>
         <CardSub>Name lookups go through the tunnel to the gateway, not to your ISP.</CardSub>
@@ -452,7 +452,7 @@ const AppHome: React.FC<{ w: number; h: number; on: number; secs: number; t: num
         </svg>
         {on > 0.5 ? "Disconnect" : "Connect"}
       </div>
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 24 * scale, textAlign: "center", fontFamily: F.mono, fontSize: 13 * scale, color: C.burnt }}>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 24 * scale, textAlign: "center", fontFamily: F.appMono, fontSize: 13 * scale, color: C.burnt }}>
         {on > 0.5 ? "Split tunnel · ping 3 ms" : "Raspberry Pi gateway"}
       </div>
     </div>
@@ -471,12 +471,14 @@ const AppShot: React.FC = () => {
   const cx = interpolate(f, [a + 6, click - 4], [1100, 655], { ...clamp, easing: ease.inOut });
   const cy = interpolate(f, [a + 6, click - 4], [1000, 750], { ...clamp, easing: ease.inOut });
   const press = 1 - 0.18 * Math.max(0, 1 - Math.abs(f - click) / 6);
+  // the shot leaves by flying into the laptop's orb, which becomes the end card's sun
+  const dive = prog(f, b - 22, b, ease.in);
   return (
-    <AbsoluteFill>
-      <Caption text="One *tap.*" start={a + 2} out={b} y={70} size={70} dark />
-      {/* Windows laptop window */}
+    <AbsoluteFill style={{ transformOrigin: "660px 598px", transform: `scale(${1 + dive * 5})`, opacity: 1 - prog(f, b - 8, b), filter: dive > 0 ? `blur(${dive * 6}px)` : undefined }}>
+      <Caption text="One *tap.*" start={a + 2} out={b - 14} y={70} size={70} dark />
+      {/* Windows laptop window: the hero card grows into it, then its content fades in */}
       <div style={{ position: "absolute", left: 230, top: 210, width: 860, height: 700, borderRadius: 22, overflow: "hidden", background: C.cream0,
-        boxShadow: "0 50px 90px -40px rgba(70,25,0,.7)" }}>
+        boxShadow: "0 50px 90px -40px rgba(70,25,0,.7)", opacity: prog(f, a + 6, a + 20) }}>
         <div style={{ height: 40, background: "#f6efe4", display: "flex", alignItems: "center", padding: "0 18px", gap: 10, fontFamily: F.ui, fontSize: 15, color: C.ink2 }}>
           <span style={{ fontWeight: 700 }}>CapstoneVPN</span><span style={{ marginLeft: "auto", letterSpacing: 18 }}>– ▢ ✕</span>
         </div>
@@ -484,7 +486,7 @@ const AppShot: React.FC = () => {
           <AppHome w={860} h={660} on={on} secs={secs} t={t} scale={1.25} />
         </div>
       </div>
-      <Mono style={{ position: "absolute", left: 230, width: 860, top: 930, textAlign: "center", color: C.navy1, fontSize: 22 }}>Windows</Mono>
+      <Mono style={{ position: "absolute", left: 230, width: 860, top: 930, textAlign: "center", color: C.navy1, fontSize: 28 }}>Windows</Mono>
       {/* Android phone */}
       <div style={{ position: "absolute", left: 1260, top: 180, width: 400, height: 760, borderRadius: 56, background: C.navy0, padding: 14,
         boxShadow: "0 50px 90px -40px rgba(70,25,0,.7)" }}>
@@ -492,7 +494,7 @@ const AppShot: React.FC = () => {
           <AppHome w={372} h={732} on={onPhone} secs={Math.max(0, Math.floor((f - click - BEAT) / 60))} t={t + 0.7} scale={1.0} />
         </div>
       </div>
-      <Mono style={{ position: "absolute", left: 1260, width: 400, top: 960, textAlign: "center", color: C.navy1, fontSize: 22 }}>Android</Mono>
+      <Mono style={{ position: "absolute", left: 1260, width: 400, top: 960, textAlign: "center", color: C.navy1, fontSize: 28 }}>Android</Mono>
       {/* cursor */}
       <svg width="40" height="40" viewBox="0 0 24 24" style={{ position: "absolute", left: cx, top: cy, transform: `scale(${press})`, transformOrigin: "0 0", filter: "drop-shadow(0 3px 4px rgba(0,0,0,.35))" }}>
         <path d="M3 2l7.5 19 2.6-7.7L21 10.6z" fill={C.navy1} stroke="#fff" strokeWidth={1.4} strokeLinejoin="round" />
@@ -519,7 +521,7 @@ const EndCard: React.FC = () => {
     <AbsoluteFill>
       <svg width="1920" height="1080" style={{ position: "absolute" }}>
         <OrbDefs />
-        <Orb cx={960} cy={1180} r={420} t={t} glow={0.7} />
+        <Orb cx={960} cy={interpolate(prog(f, a, a + 40, ease.inOut), [0, 1], [598, 1180])} r={interpolate(prog(f, a, a + 40, ease.inOut), [0, 1], [1100, 420])} t={t} glow={0.7} />
       </svg>
       <div style={{ position: "absolute", top: 300, left: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 28 }}>
         <div style={{ transform: `scale(${0.7 + 0.3 * mark})`, opacity: Math.min(1, mark * 2) }}><Mark size={120} draw={mark} glow={14} /></div>
@@ -528,7 +530,7 @@ const EndCard: React.FC = () => {
       <div style={{ position: "absolute", top: 500, left: 0, right: 0 }}>
         <Line words={words("Available now on *Windows* and *Android.*", at(S.end, 2), 6)} out={99999} size={64} color={C.navy1} accent={C.burnt} />
       </div>
-      <div style={{ position: "absolute", top: 640, left: 0, right: 0, textAlign: "center", fontFamily: F.ui, fontWeight: 600, fontSize: 26, color: C.navy2,
+      <div style={{ position: "absolute", top: 640, left: 0, right: 0, textAlign: "center", fontFamily: F.body, fontWeight: 500, fontSize: 28, color: C.navy2,
         opacity: credit.v, filter: `blur(${credit.blur}px)` }}>
         B.Tech capstone · Alok Kulkarni &amp; Manya Kapur
       </div>
@@ -539,8 +541,52 @@ const EndCard: React.FC = () => {
 /* ----------------------------------------------------------------------------
    The cut
    ------------------------------------------------------------------------- */
+/* ----------------------------------------------------------------------------
+   The hero shape: one rounded rectangle that carries the film from shot to
+   shot. The logo's navy tile grows into the handshake card, the card closes
+   into the rekey disc, the disc drops into the gate pillar, the pillar opens
+   into the middle cream card, and that card becomes the Windows app window.
+   ------------------------------------------------------------------------- */
+type Box = { x: number; y: number; w: number; h: number; r: number; cream: number };
+const MARK: Box = { x: 425, y: 470, w: 140, h: 140, r: 46, cream: 0 };
+const CARD: Box = { x: 370, y: 360, w: 1180, h: 520, r: 52, cream: 0 };
+const DISC: Box = { x: 754, y: 434, w: 412, h: 412, r: 206, cream: 0 };
+const PILLAR: Box = { x: 942, y: 470, w: 36, h: 270, r: 18, cream: 0 };
+const MID: Box = { x: 710, y: 330, w: 500, h: 470, r: 40, cream: 1 };
+const WIN: Box = { x: 230, y: 210, w: 860, h: 700, r: 22, cream: 1 };
+const KEYS: [number, Box][] = [
+  [bar(S.shake) - 12, MARK], [bar(S.shake) + 18, CARD],
+  [bar(S.keys) - 10, CARD], [bar(S.keys) + 18, DISC],
+  [bar(S.seal) - 10, DISC], [bar(S.seal) + 16, PILLAR],
+  [bar(S.guard) - 10, PILLAR], [bar(S.guard) + 18, MID],
+  [bar(S.app) - 10, MID], [bar(S.app) + 20, WIN],
+];
+
+const Hero: React.FC = () => {
+  const f = useCurrentFrame();
+  const first = KEYS[0][0], last = KEYS[KEYS.length - 1][0];
+  if (f < first || f > last + 4) return null;
+  let i = 0;
+  while (i < KEYS.length - 2 && f > KEYS[i + 1][0]) i++;
+  const [fa, A] = KEYS[i], [fb, B] = KEYS[i + 1];
+  const p = prog(f, fa, fb, ease.inOut);
+  const m = (k: keyof Box) => A[k] + (B[k] - A[k]) * p;
+  const w = m("w"), h = m("h");
+  // a little stretch along the direction of travel while it moves
+  const squash = Math.sin(p * Math.PI) * 0.05;
+  return (
+    <div style={{ position: "absolute", left: m("x"), top: m("y"), width: w, height: h, borderRadius: Math.min(m("r"), w / 2, h / 2),
+      transform: `scale(${1 + squash}, ${1 - squash})`, overflow: "hidden",
+      boxShadow: `0 ${40 + 10 * m("cream")}px 80px -36px rgba(${m("cream") > 0.5 ? "150,60,0,.55" : "60,20,20,.75"}), 0 10px 26px -12px rgba(40,20,40,.35)` }}>
+      <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, ${C.navy2}, ${C.navy0})` }} />
+      <div style={{ position: "absolute", inset: 0, background: C.cream0, opacity: m("cream") }} />
+    </div>
+  );
+};
+
 export const Shots: React.FC = () => (
   <>
+    <Hero />
     <Shot a={0} b={bar(S.scratch)} push={0}>
       <Lanes />
       <Caption text="Every day, your traffic crosses networks *you don't control.*" start={14} out={bar(S.read)} step={6} y={170} />
@@ -561,7 +607,7 @@ export const Shots: React.FC = () => (
     <Shot a={bar(S.keys)} b={bar(S.seal)}><Rekey /></Shot>
     <Shot a={bar(S.seal)} b={bar(S.guard)}><Seal /></Shot>
     <Shot a={bar(S.guard)} b={bar(S.app)}><Guard /></Shot>
-    <Shot a={bar(S.app)} b={bar(S.end)}><AppShot /></Shot>
-    <Shot a={bar(S.end)} b={999999} push={0.06}><EndCard /></Shot>
+    <Shot a={bar(S.app)} b={bar(S.end)} cutOut><AppShot /></Shot>
+    <Shot a={bar(S.end)} b={999999} cutIn><EndCard /></Shot>
   </>
 );

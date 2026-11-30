@@ -11,7 +11,8 @@ npm install
 node scripts/analyze.mjs work/mono.raw        # tempo + per-bar loudness (decode the mp3 to 11025 Hz mono s16le first)
 node scripts/make-audio.mjs work/source.mp3   # → public/music/mix.wav
 npx remotion studio src/index.ts              # preview
-npx remotion render src/index.ts Launch out/capstonevpn-launch.mp4 --crf=16 --x264-preset=slow --audio-codec=aac --audio-bitrate=320k
+npx remotion render src/index.ts Launch out/master.mp4 --crf=6 --x264-preset=fast --audio-codec=aac --audio-bitrate=320k
+ffmpeg -i out/master.mp4 -c:v libx264 -preset slow -crf 18 -tune grain -x264-params aq-mode=3 -pix_fmt yuv420p -c:a copy -movflags +faststart out/capstonevpn-launch.mp4
 ```
 
 - `src/timing.ts`: the bar grid and the scene boundaries.
