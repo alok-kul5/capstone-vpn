@@ -1,0 +1,533 @@
+// Every shot of the film, in play order. Frames are absolute (film clock).
+import React from "react";
+import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { C, F, Line, words, prog, ease, envelope, Mark, rnd } from "./lib";
+import { Orb, OrbDefs } from "./world";
+import { bar, at, BEAT, S } from "./timing";
+
+const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+
+/** A shot visible in [a, b): it punches in (scale + blur, landing exactly) and snaps out. */
+const Shot: React.FC<{ a: number; b: number; children: React.ReactNode; push?: number }> = ({ a, b, children, push = 0.05 }) => {
+  const f = useCurrentFrame();
+  if (f < a - 1 || f >= b) return null;
+  const i = prog(f, a, a + 14);
+  const o = prog(f, b - 8, b, ease.in);
+  const s = 1 + push * (1 - i) - 0.03 * o;
+  return (
+    <AbsoluteFill style={{ opacity: Math.min(1, i * 1.6) * (1 - o), transform: `scale(${s})`, filter: `blur(${(1 - i) * 9 + o * 10}px)` }}>
+      {children}
+    </AbsoluteFill>
+  );
+};
+
+const Caption: React.FC<{ text: string; start: number; out: number; step?: number; y?: number; size?: number; dark?: boolean }> = ({ text, start, out, step = 5, y = 150, size = 84, dark = false }) => (
+  <div style={{ position: "absolute", left: 160, right: 160, top: y }}>
+    <Line words={words(text, start, step)} out={out} size={size} color={dark ? C.navy1 : C.cream0} accent={dark ? C.burnt : C.orange} />
+  </div>
+);
+
+const Mono: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }> = ({ children, style }) => (
+  <div style={{ fontFamily: F.mono, fontSize: 22, letterSpacing: "0.02em", ...style }}>{children}</div>
+);
+
+/* ----------------------------------------------------------------------------
+   1–3. Traffic in the open (night)
+   ------------------------------------------------------------------------- */
+const LABELS = ["GET /login", "user=alok", "pass=sunrise42", "DNS? bank.example", "GET /mail", "token=8f2c…", "POST /form", "cookie: sid=91a"];
+const laneY = (lane: number, x: number, t: number) => 520 + lane * 92 + Math.sin(x / 380 + lane * 1.3 + t * 0.4) * 26;
+
+const Lanes: React.FC = () => {
+  const f = useCurrentFrame();
+  const t = f / 60;
+  const scanX = interpolate(f, [bar(S.read) + 10, bar(S.built) - 6], [-260, 2180], clamp);
+  const converge = prog(f, bar(S.built), bar(S.scratch), ease.inOut);
+  const lanes = [0, 1, 2, 3];
+  return (
+    <svg width="1920" height="1080" style={{ position: "absolute" }}>
+      {lanes.map((l) => {
+        let d = "";
+        for (let x = -40; x <= 1960; x += 40) d += `${x === -40 ? "M" : "L"}${x},${(laneY(l, x, t) * (1 - converge) + 760 * converge).toFixed(1)}`;
+        return <path key={l} d={d} fill="none" stroke={C.nv3} strokeOpacity={0.35} strokeWidth={2} strokeDasharray="2 14" strokeLinecap="round" />;
+      })}
+      {lanes.flatMap((l) => [0, 1, 2].map((k) => {
+        // one speed per lane and even spacing, so labels in a lane never overlap
+        const speed = 190 + rnd(`sp${l}`) * 90;
+        const x = ((t * speed + l * 330 + k * 800) % 2400) - 240;
+        const y = laneY(l, x, t) * (1 - converge) + 760 * converge;
+        const label = LABELS[(l * 3 + k) % LABELS.length];
+        const read = Math.max(0, 1 - Math.abs(x - scanX) / 170) * (f > bar(S.read) ? 1 : 0);
+        const seen = f > bar(S.read) && x < scanX - 60 && scanX > -200;
+        const hot = Math.max(read, seen ? 0.75 : 0);
+        return (
+          <g key={`${l}${k}`} transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`} opacity={1 - converge * 0.7}>
+            <circle r={8} fill={hot > 0.1 ? C.sun3 : C.cream0} />
+            <rect x={16} y={-20} width={label.length * 15.6 + 22} height={40} rx={10} fill={hot > 0.1 ? "rgba(255,138,31,.16)" : "rgba(255,255,255,.06)"} stroke={hot > 0.1 ? C.orange : "rgba(255,255,255,.12)"} />
+            <text x={27} y={8} fontFamily={F.mono} fontSize={24} fill={hot > 0.1 ? C.sun1 : C.nv2}>{label}</text>
+          </g>
+        );
+      }))}
+      {f > bar(S.read) && f < bar(S.built) && (
+        <g opacity={0.9}>
+          <rect x={scanX - 70} y={430} width={140} height={500} fill="url(#scan)" />
+          <line x1={scanX} x2={scanX} y1={430} y2={930} stroke={C.orange} strokeWidth={2} opacity={0.8} />
+        </g>
+      )}
+      <defs>
+        <linearGradient id="scan" x1="0" x2="1">
+          <stop offset="0" stopColor="#ff8a1f" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#ff8a1f" stopOpacity="0.22" />
+          <stop offset="1" stopColor="#ff8a1f" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+};
+
+/* ----------------------------------------------------------------------------
+   5. The tunnel forms (riser)
+   ------------------------------------------------------------------------- */
+const Laptop: React.FC<{ x: number; y: number; s?: number; color?: string }> = ({ x, y, s = 1, color = C.cream0 }) => (
+  <g transform={`translate(${x},${y}) scale(${s})`} fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round">
+    <rect x={-62} y={-48} width={124} height={80} rx={10} />
+    <path d="M-86 40 H86 L74 52 H-74 Z" />
+  </g>
+);
+const Board: React.FC<{ x: number; y: number; s?: number; color?: string }> = ({ x, y, s = 1, color = C.cream0 }) => (
+  <g transform={`translate(${x},${y}) scale(${s})`} fill="none" stroke={color} strokeWidth={4} strokeLinejoin="round">
+    <rect x={-80} y={-52} width={160} height={104} rx={12} />
+    <rect x={-30} y={-22} width={44} height={44} rx={6} />
+    {[-60, -45, -30, -15, 0, 15, 30, 45, 60].map((px) => <circle key={px} cx={px} cy={-40} r={3} fill={color} stroke="none" />)}
+    <rect x={36} y={-10} width={30} height={34} rx={4} />
+  </g>
+);
+
+const Tunnel: React.FC = () => {
+  const f = useCurrentFrame();
+  const draw = prog(f, at(S.riser, 0), at(S.riser, 5), ease.inOut);
+  const glow = prog(f, at(S.riser, 2), bar(S.drop));
+  const path = "M470,640 C760,520 1160,760 1450,640";
+  const len = 1060;
+  const chips = ["X25519", "ChaCha20-Poly1305", "HKDF-SHA256"];
+  const t = f / 60;
+  return (
+    <AbsoluteFill>
+      <svg width="1920" height="1080" style={{ position: "absolute" }}>
+        <path d={path} fill="none" stroke={C.orange} strokeOpacity={0.25 + glow * 0.4} strokeWidth={70} strokeLinecap="round"
+          strokeDasharray={len} strokeDashoffset={len * (1 - draw)} style={{ filter: `blur(${14 - glow * 4}px)` }} />
+        <path d={path} fill="none" stroke={C.sun1} strokeWidth={4} strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - draw)} />
+        {draw > 0.98 && [0, 1, 2, 3, 4].map((k) => {
+          const p = ((t * 0.55 + k / 5) % 1);
+          const x = 470 + p * 980, y = 640 + Math.sin(p * Math.PI * 2) * -40 * (1 - Math.abs(p - 0.5));
+          return <circle key={k} cx={x} cy={y} r={6} fill="#fff4d6" opacity={0.9} />;
+        })}
+        <Laptop x={360} y={640} />
+        <Board x={1560} y={640} />
+      </svg>
+      <Mono style={{ position: "absolute", left: 260, width: 200, top: 720, textAlign: "center", color: C.nv2, fontSize: 20, opacity: draw }}>your device</Mono>
+      <Mono style={{ position: "absolute", left: 1440, width: 240, top: 720, textAlign: "center", color: C.nv2, fontSize: 20, opacity: draw }}>Raspberry Pi gateway</Mono>
+      <div style={{ position: "absolute", top: 830, left: 0, right: 0, display: "flex", justifyContent: "center", gap: 22 }}>
+        {chips.map((c, i) => {
+          const e = envelope(f, at(S.riser, 4 + i * 1.33), bar(S.drop) - 2, 10);
+          return (
+            <div key={c} style={{ opacity: e.v, transform: `translateY(${Math.round(e.rise)}px)`, filter: `blur(${e.blur}px)`,
+              fontFamily: F.mono, fontSize: 26, color: C.sun1, padding: "12px 22px", borderRadius: 999,
+              border: "1.5px solid rgba(255,180,58,.55)", background: "rgba(255,138,31,.10)" }}>{c}</div>
+          );
+        })}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/* ----------------------------------------------------------------------------
+   6. The drop: sunrise, mark, name
+   ------------------------------------------------------------------------- */
+const Reveal: React.FC = () => {
+  const f = useCurrentFrame();
+  const d = bar(S.drop);
+  const rise = prog(f, d - 6, d + 34);
+  const t = f / 60;
+  const mark = prog(f, d, d + 22);
+  const name = envelope(f, d + 6, bar(S.shake), 14);
+  const tag = envelope(f, at(S.drop, 2), bar(S.shake), 14);
+  return (
+    <AbsoluteFill>
+      <svg width="1920" height="1080" style={{ position: "absolute" }}>
+        <OrbDefs />
+        <Orb cx={960} cy={interpolate(rise, [0, 1], [1360, 540])} r={300} t={t * 1.4} glow={0.9} />
+      </svg>
+      <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 34 }}>
+        <div style={{ transform: `scale(${0.6 + mark * 0.4})`, opacity: Math.min(1, mark * 2) }}><Mark size={150} draw={mark} glow={18} /></div>
+        <div style={{ fontFamily: F.display, fontWeight: 700, fontSize: 150, letterSpacing: "-0.04em", color: C.navy1,
+          opacity: name.v, filter: `blur(${name.blur}px)`, transform: `translateX(${Math.round((1 - prog(f, d + 6, d + 20)) * -30)}px)` }}>CapstoneVPN</div>
+      </div>
+      <div style={{ position: "absolute", top: 690, left: 0, right: 0, textAlign: "center", fontFamily: F.ui, fontWeight: 600, fontSize: 34,
+        color: C.navy2, opacity: tag.v, filter: `blur(${tag.blur}px)`, transform: `translateY(${Math.round(tag.rise)}px)` }}>
+        A Layer-3 VPN with its own protocol
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/* ----------------------------------------------------------------------------
+   7. The handshake on a navy card
+   ------------------------------------------------------------------------- */
+const NavyCard: React.FC<{ w: number; h: number; y: number; children: React.ReactNode }> = ({ w, h, y, children }) => (
+  <div style={{ position: "absolute", left: (1920 - w) / 2, top: y, width: w, height: h, borderRadius: 52,
+    background: `linear-gradient(180deg, ${C.navy2}, ${C.navy0})`, boxShadow: "0 50px 90px -40px rgba(60,20,20,.75), 0 12px 30px -12px rgba(40,20,40,.4)", overflow: "hidden" }}>
+    {children}
+  </div>
+);
+
+const Handshake: React.FC = () => {
+  const f = useCurrentFrame();
+  const a = bar(S.shake);
+  const p1 = prog(f, at(S.shake, 2), at(S.shake, 3.4), ease.inOut);
+  const p2 = prog(f, at(S.shake, 4), at(S.shake, 5.4), ease.inOut);
+  const up = prog(f, at(S.shake, 6), at(S.shake, 6.6));
+  const W = 1180, H = 520, L = 230, R = W - 230, Y = 290;
+  const pkt = (p: number, dir: 1 | -1, label: string, show: boolean) => {
+    if (!show) return null;
+    const x = dir === 1 ? L + (R - L) * p : R - (R - L) * p;
+    const y = Y - Math.sin(p * Math.PI) * 70;
+    return (
+      <g transform={`translate(${x},${y})`} opacity={p > 0 && p < 1 ? 1 : 0}>
+        <rect x={-14} y={-14} width={28} height={28} rx={8} fill={dir === 1 ? C.sun2 : "#9fd6e8"} />
+        <text y={-30} textAnchor="middle" fontFamily={F.mono} fontSize={20} fill={C.nv2}>{label}</text>
+      </g>
+    );
+  };
+  return (
+    <AbsoluteFill>
+      <Caption text="One round trip. *Connected.*" start={a + 4} out={bar(S.keys)} dark />
+      <NavyCard w={W} h={H} y={360}>
+        <svg width={W} height={H} style={{ position: "absolute" }}>
+          <line x1={L} x2={R} y1={Y} y2={Y} stroke={up > 0 ? C.orange : C.nv3} strokeWidth={up > 0 ? 6 : 2} strokeDasharray={up > 0 ? "0" : "4 12"} opacity={0.4 + up * 0.6} style={{ filter: up ? `drop-shadow(0 0 ${12 * up}px #ff8a1f)` : undefined }} />
+          {pkt(p1, 1, "initiation · 148 B", f >= at(S.shake, 2))}
+          {pkt(p2, -1, "response · 92 B", f >= at(S.shake, 4))}
+          <Laptop x={L} y={Y} s={0.85} />
+          <Board x={R} y={Y} s={0.8} />
+        </svg>
+        <Mono style={{ position: "absolute", left: L - 120, width: 240, top: Y + 70, textAlign: "center", color: C.nv3, fontSize: 19 }}>your device</Mono>
+        <Mono style={{ position: "absolute", left: R - 140, width: 280, top: Y + 70, textAlign: "center", color: C.nv3, fontSize: 19 }}>gateway</Mono>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 420, textAlign: "center", fontFamily: F.ui, fontWeight: 700, fontSize: 26,
+          color: C.sun2, opacity: up, letterSpacing: "0.04em" }}>SESSION UP · KEYS ONLY THESE TWO SHARE</div>
+      </NavyCard>
+    </AbsoluteFill>
+  );
+};
+
+/* ----------------------------------------------------------------------------
+   8. Fresh keys every two minutes
+   ------------------------------------------------------------------------- */
+const KeyGlyph: React.FC<{ s?: number; color?: string }> = ({ s = 1, color = C.orange }) => (
+  <svg width={120 * s} height={60 * s} viewBox="0 0 120 60">
+    <circle cx={30} cy={30} r={20} fill="none" stroke={color} strokeWidth={9} />
+    <path d="M50 30 H112 M92 30 V48 M106 30 V44" stroke={color} strokeWidth={9} strokeLinecap="round" fill="none" />
+  </svg>
+);
+
+const Rekey: React.FC = () => {
+  const f = useCurrentFrame();
+  const a = bar(S.keys), b = bar(S.seal);
+  const span = (b - a - 20) / 2; // two time-lapsed rekeys
+  const local = Math.max(0, f - a - 10);
+  const cycle = Math.min(1.999, local / span);
+  const k = Math.floor(cycle), p = cycle - k;
+  const secs = Math.max(0, Math.round(120 * (1 - p)));
+  const R = 170, circ = 2 * Math.PI * R;
+  const swap = prog(f, a + 10 + span * (k) - 1, a + 10 + span * k + 16);
+  return (
+    <AbsoluteFill>
+      <Caption text="Fresh keys every *two minutes.*" start={a + 4} out={b} dark />
+      <svg width="1920" height="1080" style={{ position: "absolute" }}>
+        <circle cx={960} cy={640} r={R + 36} fill={C.cream0} style={{ filter: "drop-shadow(0 30px 40px rgba(150,60,0,.35))" }} />
+        <circle cx={960} cy={640} r={R} fill="none" stroke={C.cream2} strokeWidth={22} />
+        <circle cx={960} cy={640} r={R} fill="none" stroke={C.orange} strokeWidth={22} strokeLinecap="round"
+          strokeDasharray={circ} strokeDashoffset={circ * p} transform="rotate(-90 960 640)" />
+      </svg>
+      <div style={{ position: "absolute", left: 960 - 150, top: 560, width: 300, textAlign: "center" }}>
+        <div style={{ height: 64, display: "flex", justifyContent: "center", opacity: swap, transform: `translateY(${Math.round((1 - swap) * -18)}px)` }}>
+          <KeyGlyph s={0.9} color={k === 0 ? C.orange : C.orangeDeep} />
+        </div>
+        <div style={{ fontFamily: F.display, fontWeight: 600, fontSize: 64, color: C.navy1, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>
+          {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}
+        </div>
+      </div>
+      <Mono style={{ position: "absolute", left: 0, right: 0, top: 900, textAlign: "center", color: C.navy2, fontSize: 24, opacity: prog(f, a + 20, a + 34) }}>
+        forward secrecy · a key pair for every device
+      </Mono>
+    </AbsoluteFill>
+  );
+};
+
+/* ----------------------------------------------------------------------------
+   9. Sealed packets, a replay refused
+   ------------------------------------------------------------------------- */
+const Seal: React.FC = () => {
+  const f = useCurrentFrame();
+  const a = bar(S.seal), b = bar(S.guard);
+  const t = (f - a) / 60;
+  const gateX = 960;
+  const items = Array.from({ length: 7 }, (_, i) => i);
+  const dupAt = at(S.seal, 4);
+  const dp = prog(f, dupAt, dupAt + 34, ease.out);
+  const bounce = prog(f, dupAt + 34, dupAt + 58, ease.out);
+  return (
+    <AbsoluteFill>
+      <Caption text="Every packet *sealed.* Replays *refused.*" start={a + 4} out={b} step={4} dark />
+      <svg width="1920" height="1080" style={{ position: "absolute" }}>
+        <rect x={120} y={600} width={1680} height={8} rx={4} fill="rgba(20,33,61,.18)" />
+        {items.map((i) => {
+          const x = ((t * 330 + i * 260) % 1820) - 60;
+          const sealed = x > gateX;
+          const seq = 37 + i;
+          return (
+            <g key={i} transform={`translate(${x},604)`}>
+              {sealed ? (
+                <g>
+                  <rect x={-56} y={-30} width={112} height={60} rx={30} fill={C.orange} />
+                  <rect x={-34} y={-8} width={22} height={18} rx={4} fill={C.cream0} />
+                  <path d="M-29 -8 v-6 a6 6 0 0 1 12 0 v6" stroke={C.cream0} strokeWidth={4} fill="none" />
+                  <text x={4} y={8} fontFamily={F.mono} fontSize={19} fill={C.cream0}>#{seq}</text>
+                </g>
+              ) : (
+                <g>
+                  <rect x={-62} y={-26} width={124} height={52} rx={14} fill={C.cream0} stroke="rgba(20,33,61,.15)" />
+                  <text x={0} y={7} textAnchor="middle" fontFamily={F.mono} fontSize={19} fill={C.ink2}>hello…</text>
+                </g>
+              )}
+            </g>
+          );
+        })}
+        {/* the gate */}
+        <rect x={gateX - 18} y={470} width={36} height={270} rx={18} fill={C.navy1} />
+        <text x={gateX} y={460} textAnchor="middle" fontFamily={F.mono} fontSize={20} fill={C.navy1}>ChaCha20-Poly1305</text>
+        {/* a replayed copy of #41 arrives from the right and bounces off */}
+        {f >= dupAt && (
+          <g transform={`translate(${1700 - dp * (1700 - gateX - 80) + bounce * 260},${700})`} opacity={1 - prog(f, dupAt + 70, dupAt + 84)}>
+            <rect x={-60} y={-30} width={120} height={60} rx={30} fill={C.critical} />
+            <text x={0} y={8} textAnchor="middle" fontFamily={F.mono} fontSize={19} fill="#fff">#41 again</text>
+            <text x={0} y={64} textAnchor="middle" fontFamily={F.mono} fontSize={19} fill={C.navy1} opacity={bounce}>replay · dropped</text>
+          </g>
+        )}
+      </svg>
+    </AbsoluteFill>
+  );
+};
+
+/* ----------------------------------------------------------------------------
+   10. Guard rails: kill switch, DNS, ML
+   ------------------------------------------------------------------------- */
+const CreamCard: React.FC<{ x: number; y: number; w: number; h: number; inAt: number; out: number; children: React.ReactNode }> = ({ x, y, w, h, inAt, out, children }) => {
+  const f = useCurrentFrame();
+  const e = envelope(f, inAt, out, 12, 8);
+  const s = 0.9 + 0.1 * prog(f, inAt, inAt + 12);
+  return (
+    <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 40, background: C.cream0,
+      boxShadow: "0 30px 60px -30px rgba(150,60,0,.55), 0 4px 14px -6px rgba(150,60,0,.2)", opacity: e.v,
+      transform: `translateY(${Math.round(e.rise * 2)}px) scale(${s})`, filter: `blur(${e.blur * 0.6}px)`, padding: 44 }}>
+      {children}
+    </div>
+  );
+};
+const Icon: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div style={{ height: 84, display: "flex", alignItems: "center" }}>{children}</div>
+);
+const CardTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div style={{ fontFamily: F.display, fontWeight: 600, fontSize: 42, color: C.ink1, letterSpacing: "-0.02em", marginTop: 26 }}>{children}</div>
+);
+const CardSub: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div style={{ fontFamily: F.ui, fontWeight: 600, fontSize: 24, color: C.ink2, marginTop: 10, lineHeight: 1.35 }}>{children}</div>
+);
+
+const Guard: React.FC = () => {
+  const f = useCurrentFrame();
+  const a = bar(S.guard), b = bar(S.app);
+  const c1 = at(S.guard, 1), c2 = at(S.guard, 3), c3 = at(S.guard, 5);
+  const tog = prog(f, c1 + 14, c1 + 24);
+  const W = 500, H = 470, Y = 330;
+  const spark = Array.from({ length: 28 }, (_, i) => 70 - 18 * Math.sin(i * 0.9) * (0.6 + rnd(`sp${i}`) * 0.5) - (i === 19 ? 46 : 0));
+  const sparkDraw = prog(f, c3 + 6, c3 + 30, ease.inOut);
+  return (
+    <AbsoluteFill>
+      <Caption text="Locked down, *even when it breaks.*" start={a + 2} out={b} step={4} y={130} size={68} dark />
+      <CreamCard x={160} y={Y} w={W} h={H} inAt={c1} out={b}>
+<Icon>
+        <div style={{ width: 120, height: 66, borderRadius: 999, background: tog > 0.5 ? C.orange : C.cream2, position: "relative" }}>
+          <div style={{ position: "absolute", top: 7, left: 7 + tog * 54, width: 52, height: 52, borderRadius: "50%", background: "#fff", boxShadow: "0 3px 8px rgba(120,60,0,.3)" }} />
+        </div></Icon>
+        <CardTitle>Kill switch</CardTitle>
+        <CardSub>If the tunnel drops, your traffic stops. Nothing leaks out in the clear.</CardSub>
+      </CreamCard>
+      <CreamCard x={710} y={Y} w={W} h={H} inAt={c2} out={b}>
+<Icon><svg width={70} height={70} viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Z" fill={C.orange} /><path d="m8.5 12 2.4 2.4 4.6-4.8" stroke="#fff" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg></Icon>
+        <CardTitle>No DNS leaks</CardTitle>
+        <CardSub>Name lookups go through the tunnel to the gateway, not to your ISP.</CardSub>
+      </CreamCard>
+      <CreamCard x={1260} y={Y} w={W} h={H} inAt={c3} out={b}>
+<Icon><svg width={412} height={84}>
+          <polyline points={spark.map((v, i) => `${i * 15},${v}`).join(" ")} fill="none" stroke={C.navy2} strokeWidth={3.5} strokeLinejoin="round"
+            strokeDasharray={600} strokeDashoffset={600 * (1 - sparkDraw)} />
+          {sparkDraw > 0.72 && <circle cx={19 * 15} cy={spark[19]} r={13} fill="none" stroke={C.critical} strokeWidth={3.5} />}
+        </svg></Icon>
+        <CardTitle>ML anomaly detection</CardTitle>
+        <CardSub>The gateway measures every packet's shape for a model that spots attacks.</CardSub>
+      </CreamCard>
+    </AbsoluteFill>
+  );
+};
+
+/* ----------------------------------------------------------------------------
+   11. The app, on Windows and Android
+   ------------------------------------------------------------------------- */
+const AppHome: React.FC<{ w: number; h: number; on: number; secs: number; t: number; scale?: number }> = ({ w, h, on, secs, t, scale = 1 }) => {
+  const r = 120 * scale;
+  return (
+    <div style={{ position: "absolute", inset: 0, background: `linear-gradient(160deg, ${C.sun1}, ${C.sun2} 40%, ${C.sun3} 75%, ${C.sun4})` }}>
+      <div style={{ position: "absolute", left: 18 * scale, top: 16 * scale, display: "flex", alignItems: "center", gap: 10 * scale }}>
+        <Mark size={34 * scale} />
+        <span style={{ fontFamily: F.display, fontWeight: 700, fontSize: 21 * scale, color: C.ink1 }}>CapstoneVPN</span>
+      </div>
+      <div style={{ position: "absolute", left: 16 * scale, right: 16 * scale, top: 66 * scale, height: h - 190 * scale, borderRadius: 30 * scale,
+        background: `linear-gradient(180deg, ${C.navy2}, ${C.navy0})`, overflow: "hidden" }}>
+        <div style={{ position: "absolute", top: 22 * scale, left: 0, right: 0, textAlign: "center", fontFamily: F.ui, fontSize: 14 * scale, fontWeight: 600, color: C.nv2 }}>
+          {on > 0.5 ? "Connected for" : "Not connected"}
+        </div>
+        <div style={{ position: "absolute", top: 42 * scale, left: 0, right: 0, textAlign: "center", fontFamily: F.display, fontWeight: 700, fontSize: 40 * scale, color: "#fff", fontVariantNumeric: "tabular-nums" }}>
+          00:00:{String(secs).padStart(2, "0")}
+        </div>
+        <svg width={w - 32 * scale} height={h - 190 * scale} style={{ position: "absolute" }}>
+          <OrbDefs />
+          {on > 0.02 ? (
+            <g transform={`translate(${(w - 32 * scale) / 2} ${(h - 190 * scale) / 2 + 30 * scale}) scale(${0.4 + 0.6 * on}) translate(${-(w - 32 * scale) / 2} ${-((h - 190 * scale) / 2 + 30 * scale)})`}>
+              <Orb cx={(w - 32 * scale) / 2} cy={(h - 190 * scale) / 2 + 30 * scale} r={r} t={t * 1.6} glow={on} />
+            </g>
+          ) : (
+            <circle cx={(w - 32 * scale) / 2} cy={(h - 190 * scale) / 2 + 30 * scale} r={r * 0.75} fill={C.navy3} />
+          )}
+          <circle cx={(w - 32 * scale) / 2} cy={(h - 190 * scale) / 2 + 30 * scale} r={r * 0.44} fill="#fff" opacity={0.95} />
+        </svg>
+        <div style={{ position: "absolute", left: 0, right: 0, top: (h - 190 * scale) / 2 + 2 * scale, textAlign: "center" }}>
+          <div style={{ fontFamily: F.display, fontWeight: 700, fontSize: 40 * scale, color: C.navy1, lineHeight: 1 }}>{on > 0.5 ? "19.6" : "—"}</div>
+          <div style={{ fontFamily: F.ui, fontWeight: 700, fontSize: 13 * scale, color: C.ink2 }}>Mb/s</div>
+        </div>
+      </div>
+      <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: 70 * scale, padding: `${14 * scale}px ${44 * scale}px`, borderRadius: 999,
+        background: C.cream0, fontFamily: F.display, fontWeight: 700, fontSize: 22 * scale, color: C.orangeDeep, boxShadow: "0 12px 24px -12px rgba(120,50,0,.6)", whiteSpace: "nowrap" }}>
+        {on > 0.5 ? "Disconnect" : "Connect"}
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 24 * scale, textAlign: "center", fontFamily: F.mono, fontSize: 13 * scale, color: C.burnt }}>
+        {on > 0.5 ? "Split tunnel · ping 3 ms" : "Raspberry Pi gateway"}
+      </div>
+    </div>
+  );
+};
+
+const AppShot: React.FC = () => {
+  const f = useCurrentFrame();
+  const a = bar(S.app), b = bar(S.end);
+  const click = at(S.app, 3);
+  const on = prog(f, click, click + 26);
+  const onPhone = prog(f, click + BEAT, click + BEAT + 26);
+  const secs = Math.max(0, Math.floor((f - click) / 60));
+  const t = f / 60;
+  // cursor glides to the laptop's Connect button and taps on the beat
+  const cx = interpolate(f, [a + 6, click - 4], [1100, 652], { ...clamp, easing: ease.inOut });
+  const cy = interpolate(f, [a + 6, click - 4], [1000, 772], { ...clamp, easing: ease.inOut });
+  const press = 1 - 0.18 * Math.max(0, 1 - Math.abs(f - click) / 6);
+  return (
+    <AbsoluteFill>
+      <Caption text="One *tap.*" start={a + 2} out={b} y={70} size={70} dark />
+      {/* Windows laptop window */}
+      <div style={{ position: "absolute", left: 230, top: 210, width: 860, height: 700, borderRadius: 22, overflow: "hidden", background: C.cream0,
+        boxShadow: "0 50px 90px -40px rgba(70,25,0,.7)" }}>
+        <div style={{ height: 40, background: "#f6efe4", display: "flex", alignItems: "center", padding: "0 18px", gap: 10, fontFamily: F.ui, fontSize: 15, color: C.ink2 }}>
+          <span style={{ fontWeight: 700 }}>CapstoneVPN</span><span style={{ marginLeft: "auto", letterSpacing: 18 }}>– ▢ ✕</span>
+        </div>
+        <div style={{ position: "absolute", top: 40, left: 0, right: 0, bottom: 0 }}>
+          <AppHome w={860} h={660} on={on} secs={secs} t={t} scale={1.25} />
+        </div>
+      </div>
+      <Mono style={{ position: "absolute", left: 230, width: 860, top: 930, textAlign: "center", color: C.navy1, fontSize: 22 }}>Windows</Mono>
+      {/* Android phone */}
+      <div style={{ position: "absolute", left: 1260, top: 180, width: 400, height: 760, borderRadius: 56, background: C.navy0, padding: 14,
+        boxShadow: "0 50px 90px -40px rgba(70,25,0,.7)" }}>
+        <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 44, overflow: "hidden" }}>
+          <AppHome w={372} h={732} on={onPhone} secs={Math.max(0, Math.floor((f - click - BEAT) / 60))} t={t + 0.7} scale={1.0} />
+        </div>
+      </div>
+      <Mono style={{ position: "absolute", left: 1260, width: 400, top: 960, textAlign: "center", color: C.navy1, fontSize: 22 }}>Android</Mono>
+      {/* cursor */}
+      <svg width="40" height="40" viewBox="0 0 24 24" style={{ position: "absolute", left: cx, top: cy, transform: `scale(${press})`, transformOrigin: "0 0", filter: "drop-shadow(0 3px 4px rgba(0,0,0,.35))" }}>
+        <path d="M3 2l7.5 19 2.6-7.7L21 10.6z" fill={C.navy1} stroke="#fff" strokeWidth={1.4} strokeLinejoin="round" />
+      </svg>
+      {f >= click && f < click + 24 && (
+        <div style={{ position: "absolute", left: 660 - 60 * prog(f, click, click + 24), top: 788 - 60 * prog(f, click, click + 24), width: 120 * prog(f, click, click + 24), height: 120 * prog(f, click, click + 24),
+          borderRadius: "50%", border: `3px solid ${C.orange}`, opacity: 1 - prog(f, click, click + 24) }} />
+      )}
+    </AbsoluteFill>
+  );
+};
+
+/* ----------------------------------------------------------------------------
+   12. End card
+   ------------------------------------------------------------------------- */
+const EndCard: React.FC = () => {
+  const f = useCurrentFrame();
+  const a = bar(S.end);
+  const t = f / 60;
+  const mark = prog(f, a + 2, a + 24);
+  const name = envelope(f, a + 8, 99999, 14);
+  const credit = envelope(f, at(S.end, 6), 99999, 18);
+  return (
+    <AbsoluteFill>
+      <svg width="1920" height="1080" style={{ position: "absolute" }}>
+        <OrbDefs />
+        <Orb cx={960} cy={1180} r={420} t={t} glow={0.7} />
+      </svg>
+      <div style={{ position: "absolute", top: 300, left: 0, right: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 28 }}>
+        <div style={{ transform: `scale(${0.7 + 0.3 * mark})`, opacity: Math.min(1, mark * 2) }}><Mark size={120} draw={mark} glow={14} /></div>
+        <div style={{ fontFamily: F.display, fontWeight: 700, fontSize: 120, letterSpacing: "-0.04em", color: C.navy1, opacity: name.v, filter: `blur(${name.blur}px)` }}>CapstoneVPN</div>
+      </div>
+      <div style={{ position: "absolute", top: 500, left: 0, right: 0 }}>
+        <Line words={words("Available now on *Windows* and *Android.*", at(S.end, 2), 6)} out={99999} size={64} color={C.navy1} accent={C.burnt} />
+      </div>
+      <div style={{ position: "absolute", top: 640, left: 0, right: 0, textAlign: "center", fontFamily: F.ui, fontWeight: 600, fontSize: 26, color: C.navy2,
+        opacity: credit.v, filter: `blur(${credit.blur}px)` }}>
+        B.Tech capstone · Alok Kulkarni &amp; Manya
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/* ----------------------------------------------------------------------------
+   The cut
+   ------------------------------------------------------------------------- */
+export const Shots: React.FC = () => (
+  <>
+    <Shot a={0} b={bar(S.scratch)} push={0}>
+      <Lanes />
+      <Caption text="Every day, your traffic crosses networks *you don't control.*" start={14} out={bar(S.read)} step={6} y={170} />
+      <Caption text="Anyone in between can *read it.*" start={bar(S.read) + 4} out={bar(S.built)} step={6} y={190} />
+      <Caption text="So we built our own *VPN.*" start={bar(S.built) + 2} out={bar(S.scratch)} step={5} y={360} size={92} />
+    </Shot>
+    <Shot a={bar(S.scratch)} b={bar(S.riser)} push={0.02}>
+      <AbsoluteFill style={{ justifyContent: "center" }}>
+        <Line words={words("From *scratch.*", bar(S.scratch) + 8, 14)} out={bar(S.riser)} size={110} color={C.cream0} accent={C.sun2} />
+      </AbsoluteFill>
+    </Shot>
+    <Shot a={bar(S.riser)} b={bar(S.drop)}>
+      <Tunnel />
+      <Caption text="Our own protocol, *from first principles.*" start={bar(S.riser) + 10} out={bar(S.drop)} step={5} y={200} />
+    </Shot>
+    <Shot a={bar(S.drop)} b={bar(S.shake)} push={0.12}><Reveal /></Shot>
+    <Shot a={bar(S.shake)} b={bar(S.keys)}><Handshake /></Shot>
+    <Shot a={bar(S.keys)} b={bar(S.seal)}><Rekey /></Shot>
+    <Shot a={bar(S.seal)} b={bar(S.guard)}><Seal /></Shot>
+    <Shot a={bar(S.guard)} b={bar(S.app)}><Guard /></Shot>
+    <Shot a={bar(S.app)} b={bar(S.end)}><AppShot /></Shot>
+    <Shot a={bar(S.end)} b={999999} push={0.06}><EndCard /></Shot>
+  </>
+);
