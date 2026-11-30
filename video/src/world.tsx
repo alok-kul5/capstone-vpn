@@ -49,7 +49,9 @@ export const World: React.FC = () => {
   const t = f / 60;
   // dawn builds through the riser, the sun floods in on the drop
   const dawn = prog(f, bar(S.riser), bar(S.drop), ease.in);
-  const day = prog(f, bar(S.drop) - 4, bar(S.drop) + 26);
+  // the sunrise opens as a circle from the centre, where the tunnel collapsed
+  const bloom = prog(f, bar(S.drop) - 2, bar(S.drop) + 50);
+  const day = prog(f, bar(S.drop), bar(S.drop) + 40);
   const gap = prog(f, bar(S.scratch), bar(S.scratch) + 10) * (1 - prog(f, bar(S.riser) - 6, bar(S.riser) + 8));
   const angle = 160 + Math.sin(t * 0.25) * 6;
   const stars = Array.from({ length: 70 }, (_, i) => {
@@ -66,14 +68,16 @@ export const World: React.FC = () => {
       <AbsoluteFill style={{ opacity: dawn * (1 - day),
         background: `radial-gradient(ellipse 90% ${30 + dawn * 45}% at 50% 108%, rgba(255,147,48,${0.85 * dawn}) 0%, rgba(255,116,56,${0.35 * dawn}) 40%, rgba(20,33,61,0) 75%)` }} />
       {/* sunrise */}
-      <AbsoluteFill style={{ opacity: day,
+      <AbsoluteFill style={{ opacity: bloom > 0 ? 1 : 0,
+        WebkitMaskImage: `radial-gradient(circle at 50% 50%, #000 ${(bloom * 120).toFixed(1)}%, transparent ${(bloom * 120 + 28).toFixed(1)}%)`,
+        maskImage: `radial-gradient(circle at 50% 50%, #000 ${(bloom * 120).toFixed(1)}%, transparent ${(bloom * 120 + 28).toFixed(1)}%)`,
         background: `linear-gradient(${angle}deg, ${C.sun1} 0%, ${C.sun2} 38%, ${C.sun3} 72%, ${C.sun4} 100%)` }} />
       <AbsoluteFill style={{ opacity: day * 0.5, mixBlendMode: "soft-light",
         background: `radial-gradient(circle at ${30 + Math.sin(t * 0.3) * 8}% ${22 + Math.cos(t * 0.21) * 5}%, #fff 0%, rgba(255,255,255,0) 55%)` }} />
       {/* the gap before "From scratch": near black */}
       <AbsoluteFill style={{ background: C.night, opacity: gap * 0.92 }} />
       {/* a flash on the drop */}
-      <AbsoluteFill style={{ background: "#fff8e8", opacity: interpolate(f, [bar(S.drop), bar(S.drop) + 3, bar(S.drop) + 24], [0, 0.85, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }} />
+      <AbsoluteFill style={{ background: "#fff8e8", opacity: interpolate(f, [bar(S.drop), bar(S.drop) + 3, bar(S.drop) + 24], [0, 0.28, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }} />
     </AbsoluteFill>
   );
 };
