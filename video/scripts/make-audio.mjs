@@ -104,8 +104,11 @@ const sub = (len = 1.6) => {
   for (let i = 0; i < c.length; i++) o[i] += c[i] * 0.5 * Math.exp(-i / (0.006 * SR));
   return o;
 };
-add(sub(1.8), bar(S.drop), 0.75);
-add(sub(1.6), bar(S.end), 0.55);
+// subs go on their own bus so the effects EQ below doesn't cut them
+const SUBL = new Float32Array(N);
+const addSub = (sig, t0, gain) => { const s = Math.floor(t0 * SR); for (let i = 0; i < sig.length && s + i < N; i++) SUBL[s + i] += sig[i] * gain; };
+addSub(sub(1.8), bar(S.drop), 0.6);
+addSub(sub(1.6), bar(S.end), 0.42);
 // whoosh: a filtered noise swell, panned across
 const whoosh = (len = 0.5, lo = 700, hi = 4200) => {
   const n = Math.floor(len * SR);
@@ -113,37 +116,46 @@ const whoosh = (len = 0.5, lo = 700, hi = 4200) => {
   for (let i = 0; i < n; i++) { const p = i / n; w[i] *= Math.pow(Math.sin(Math.PI * p), 1.6) * 0.5; }
   return w;
 };
-for (const [n, pan] of [[S.built, -0.4], [S.scratch, 0.3], [S.shake, -0.5], [S.keys, 0.5], [S.seal, -0.5], [S.guard, 0.5], [S.app, -0.4]]) add(whoosh(0.42), bar(n) - 0.3, 0.6, pan);
-add(whoosh(0.7, 400, 2600), bar(S.end) - 0.5, 0.7, 0);
-// tick: a short pitched click
-const tick = (hz = 2600, len = 0.05) => {
+// only three whooshes: into "So we built", out of the drop, and into the end card
+for (const [n, pan] of [[S.built, -0.4], [S.shake, 0.4]]) add(whoosh(0.5, 500, 2600), bar(n) - 0.35, 0.26, pan);
+add(whoosh(0.8, 350, 2000), bar(S.end) - 0.6, 0.3, 0);
+// tick: a short, soft pitched click
+const tick = (hz = 1600, len = 0.05) => {
   const n = Math.floor(len * SR);
-  return Float32Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * hz * i / SR) * Math.exp(-i / (0.008 * SR)) * 0.35);
+  return Float32Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * hz * i / SR) * Math.exp(-i / (0.007 * SR)) * 0.25);
 };
-// blip: two quick square tones, for packets being sealed
-const blip = (hz = 1320) => {
+// blip: two quick sine tones, for packets being sealed
+const blip = (hz = 1100) => {
   const n = Math.floor(0.07 * SR);
-  return Float32Array.from({ length: n }, (_, i) => Math.sign(Math.sin(2 * Math.PI * (i < n / 2 ? hz : hz * 1.5) * i / SR)) * 0.06 * Math.exp(-i / (0.03 * SR)));
+  return Float32Array.from({ length: n }, (_, i) => Math.sin(2 * Math.PI * (i < n / 2 ? hz : hz * 1.5) * i / SR) * 0.08 * Math.exp(-i / (0.025 * SR)));
 };
 // chips in the riser, the handshake packets, the rekeys
-[0, 1.33, 2.66].forEach((b, i) => add(tick(2200 + i * 300), at(S.riser, 4 + b), 0.8, -0.3 + i * 0.3));
+[0, 1.33, 2.66].forEach((b, i) => add(tick(1500 + i * 200), at(S.riser, 4 + b), 0.8, -0.3 + i * 0.3));
 add(blip(990), at(S.shake, 2), 1, -0.4); add(blip(1320), at(S.shake, 4), 1, 0.4);
-add(tick(3200, 0.08), at(S.shake, 6), 0.9);
+add(tick(1900, 0.08), at(S.shake, 6), 0.9);
 const rekeySpan = (bar(S.seal) - bar(S.keys) - 20 / 60) / 2;
-[0, 1].forEach((k) => add(tick(1800 + 600 * k, 0.07), bar(S.keys) + 10 / 60 + rekeySpan * k, 0.9));
+[0, 1].forEach((k) => add(tick(1300 + 400 * k, 0.07), bar(S.keys) + 10 / 60 + rekeySpan * k, 0.9));
 for (let b = 0; b < 8; b += 1) add(blip(1100 + (b % 2) * 220), at(S.seal, b), 0.6, b % 2 ? 0.3 : -0.3);
 { // the replayed packet hits the gate: a low thud
   const n = Math.floor(0.25 * SR); const o = new Float32Array(n);
   for (let i = 0; i < n; i++) o[i] = Math.sin(2 * Math.PI * 110 * i / SR) * Math.exp(-i / (0.05 * SR)) * 0.5;
   add(o, at(S.seal, 4) + 34 / 60, 1, 0.3);
 }
-[1, 3, 5].forEach((b, i) => add(tick(1500 + i * 250, 0.06), at(S.guard, b), 1, -0.5 + i * 0.5));
-add(tick(2000, 0.06), at(S.app, 3), 1.1, -0.3); // the tap on Connect
+[1, 3, 5].forEach((b, i) => add(tick(1200 + i * 200, 0.06), at(S.guard, b), 1, -0.5 + i * 0.5));
+add(tick(1500, 0.06), at(S.app, 3), 1.1, -0.3); // the tap on Connect
 // end chime: soft bell partials
 {
   const n = Math.floor(2.6 * SR); const o = new Float32Array(n);
   for (const [hz, g] of [[880, 0.12], [1318.5, 0.07], [1760, 0.045], [2637, 0.02]]) for (let i = 0; i < n; i++) o[i] += Math.sin(2 * Math.PI * hz * i / SR) * g * Math.exp(-i / (0.9 * SR)) * Math.min(1, i / 200);
   add(o, at(S.end, 2), 1, 0);
+}
+
+// ---- effects EQ: clear the low end for the music, take the edge off the top ----
+{
+  const eq = (x) => biquad(biquad(biquad(x, "hp", () => 180), "lp", () => 7000), "lp", () => 7000);
+  FL.set(eq(FL)); FR.set(eq(FR));
+  const s = biquad(SUBL, "lp", () => 140);
+  for (let i = 0; i < N; i++) { FL[i] = FL[i] * 0.7 + s[i]; FR[i] = FR[i] * 0.7 + s[i]; }
 }
 
 // ---- mix + soft limit --------------------------------------------------------
@@ -153,7 +165,7 @@ out.writeUInt32LE(16, 16); out.writeUInt16LE(1, 20); out.writeUInt16LE(2, 22); o
 out.writeUInt32LE(SR * 4, 28); out.writeUInt16LE(4, 32); out.writeUInt16LE(16, 34); out.write("data", 36); out.writeUInt32LE(N * 4, 40);
 let peak = 0;
 for (let i = 0; i < N; i++) {
-  const l = Math.tanh((ML[i] * 0.9 + FL[i]) * 1.15) * 0.93, r = Math.tanh((MR[i] * 0.9 + FR[i]) * 1.15) * 0.93;
+  const l = Math.tanh((ML[i] * 0.8 + FL[i]) * 0.95) * 0.9, r = Math.tanh((MR[i] * 0.8 + FR[i]) * 0.95) * 0.9;
   peak = Math.max(peak, Math.abs(l), Math.abs(r));
   out.writeInt16LE(Math.round(l * 32767), 44 + i * 4); out.writeInt16LE(Math.round(r * 32767), 46 + i * 4);
 }
