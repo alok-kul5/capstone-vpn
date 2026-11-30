@@ -49,23 +49,16 @@ const expo = (a, b, p) => a * Math.pow(b / a, Math.max(0, Math.min(1, p)));
 // fully open for the drop, closing again over the end card
 const lpCut = (t) => {
   if (t < bar(S.built)) return expo(650, 1800, t / bar(S.built));
-  if (t < bar(S.riser)) return expo(1800, 9000, (t - bar(S.built)) / BAR);
+  if (t < bar(S.riser)) return expo(1800, 20000, (t - bar(S.built)) / (2 * BAR));
   if (t < bar(S.end) + BAR) return 20000;
   return expo(20000, 380, (t - bar(S.end) - BAR) / (DUR - bar(S.end) - BAR));
 };
-// high-pass pass: the build thins out before the drop
-const hpCut = (t) => (t >= bar(S.riser) && t < bar(S.drop) ? expo(25, 700, (t - bar(S.riser)) / (2 * BAR)) : 18);
-for (const ch of [ML, MR]) {
-  const a = biquad(biquad(ch, "lp", lpCut), "lp", lpCut);
-  const b = biquad(a, "hp", hpCut);
-  ch.set(b);
-}
-// a beat of near-silence just before the drop, so the hit lands
+// the song's own build and drop play untouched (no high-pass, no dip)
+for (const ch of [ML, MR]) ch.set(biquad(biquad(ch, "lp", lpCut), "lp", lpCut));
 for (let i = 0; i < N; i++) {
-  const t = i / SR, d = bar(S.drop);
-  const g = t > d - 0.16 && t < d ? 0.08 : t >= d && t < d + 0.01 ? (t - d) / 0.01 : 1;
+  const t = i / SR;
   const fade = t > DUR - 1.4 ? Math.max(0, (DUR - t) / 1.4) : 1;
-  ML[i] *= g * fade; MR[i] *= g * fade;
+  ML[i] *= fade; MR[i] *= fade;
 }
 
 // ---- effects ---------------------------------------------------------------
@@ -93,7 +86,7 @@ const env = (n, att, rel) => Float32Array.from({ length: n }, (_, i) => Math.min
 {
   const len = Math.floor(2 * BAR * SR);
   const r = biquad(noise(len), "bp", (t) => expo(300, 7000, t / (2 * BAR)), () => 2.2);
-  for (let i = 0; i < len; i++) r[i] *= 0.55 * Math.pow(i / len, 2.2) * (i > len - 0.16 * SR ? 0 : 1);
+  for (let i = 0; i < len; i++) r[i] *= 0.35 * Math.pow(i / len, 2.2) * Math.min(1, (len - i) / (0.05 * SR));
   add(r, bar(S.riser), 1, 0);
 }
 // sub drop: a falling sine with a click, on the drop and on the end card
