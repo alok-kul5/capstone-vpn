@@ -125,6 +125,7 @@ One dict per packet. It's pushed into a bounded `queue.Queue`, and dropped if th
     "sport": int | None,     # None unless TCP/UDP
     "dport": int | None,
     "tcp_flags": int | None, # raw TCP flags byte (FIN=0x01 SYN=0x02 RST=0x04 PSH=0x08 ACK=0x10 URG=0x20); None unless TCP
+    "ttl": int,              # IP TTL (added 2026-12-01 for the UNSW-NB15 sttl/dttl columns)
     "entropy": float,        # Shannon entropy of the IP payload in bits/byte (0..8); 0.0 if the payload is empty
     "direction": "in" | "out"  # in = client->server (decrypted from the tunnel); out = tun0->client
 }
@@ -159,6 +160,7 @@ One dict per packet. It's pushed into a bounded `queue.Queue`, and dropped if th
 - Architecture: one epoll loop handles both the UDP socket and `tun0`. A `TelemetryWorker` thread parses packets and computes entropy off the data path, then fills a bounded `queue.Queue` (the ML integration point, in `main()`).
 - `--telemetry-log PATH` appends every telemetry record as JSON lines. Use it to capture real traffic for training or testing Track B.
 - Raw payload bytes are never queued. Only their entropy is.
+- ML (since 2026-12-01): a `FlowExporter` thread (`ml_flows.py`, stdlib only) drains the ML queue into UNSW-NB15-style flow rows (the 12 columns in `ml/feature_columns.json`) and sends them once a second as JSON over UDP to `127.0.0.1:5599` (`--ml-port`, 0 = off). `ml_worker.py` runs Manya's `ml/anomaly_model.pkl` in the venv and writes `runtime/alerts.jsonl` plus `metrics.json`. If the worker isn't listening, the exporter backs off and the queue fills, so packet parsing stops as before. `status.json` `telemetry` gains `ml_receiver_up, ml_flows_open, ml_flows_sent, ml_send_errors`. Service: `deploy/capstone-ml.service`.
 - Firewall: a private nft table `ip vpn_gateway`, removed on exit. It falls back to iptables only if `nft` is missing. `ip_forward` is restored on exit.
   - Since 2026-10-07 the forward/NAT rules match `!= tun0` instead of the WAN interface seen at start, so switching between eth0 and wlan0 needs no restart.
 

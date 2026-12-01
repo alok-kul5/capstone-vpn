@@ -152,7 +152,7 @@
                   ["Raw dropped", fmt.int(t.raw_dropped)], ["ML queue depth", fmt.int(t.ml_queue_depth)],
                   ["ML queue dropped", fmt.int(t.ml_queue_dropped)]];
     $("telemetry").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd class="num">${v}</dd>`).join("") +
-      `<dt></dt><dd class="muted small" style="white-space:normal">ML drops are expected until the ML consumer runs.</dd>`;
+      `<dt></dt><dd class="muted small" style="white-space:normal">ML drops are expected while ml_worker.py is not running.</dd>`;
   }
 
   // ------------------------------------------------------------ events

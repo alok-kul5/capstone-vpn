@@ -1,0 +1,24 @@
+# CapstoneVPN ML worker: classifies the flows vpn_server.py sends to 127.0.0.1:5599
+# and writes runtime/alerts.jsonl for the dashboard. Runs as the normal user in
+# the venv (it needs the scikit-learn version the model was saved with), starts
+# after the VPN server and stops with it. If it fails, the VPN is not affected.
+[Unit]
+Description=CapstoneVPN ML worker (flow classifier)
+After=capstone-vpn.service
+BindsTo=capstone-vpn.service
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@DIR@
+ExecStart=@DIR@/.venv/bin/python @DIR@/ml_worker.py
+Environment=PYTHONUNBUFFERED=1
+# keep the Pi's data path first: the model only gets leftover CPU
+Nice=10
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=capstone-vpn.service

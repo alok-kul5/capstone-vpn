@@ -4,7 +4,7 @@
 # before a demo: power on the Pi, then click Connect on the laptop.
 #
 #   sudo sh deploy/install_services.sh             # install + start now + start at boot
-#   sudo sh deploy/install_services.sh uninstall   # remove both services
+#   sudo sh deploy/install_services.sh uninstall   # remove all three services
 #
 # Day to day (no need for a terminal window that must stay open):
 #   systemctl status capstone-vpn                  # is it running?
@@ -20,12 +20,13 @@ fi
 
 DIR=$(cd "$(dirname "$0")/.." && pwd)
 RUN_USER=${SUDO_USER:-$(stat -c %U "$DIR")}
-UNITS="capstone-vpn capstone-dashboard"
+UNITS="capstone-vpn capstone-dashboard capstone-ml"
 
 if [ "${1:-install}" = "uninstall" ]; then
+    systemctl disable --now capstone-ml 2>/dev/null || true
     systemctl disable --now capstone-dashboard 2>/dev/null || true
     systemctl disable --now capstone-vpn 2>/dev/null || true
-    rm -f /etc/systemd/system/capstone-vpn.service /etc/systemd/system/capstone-dashboard.service
+    rm -f /etc/systemd/system/capstone-vpn.service /etc/systemd/system/capstone-dashboard.service \n          /etc/systemd/system/capstone-ml.service
     systemctl daemon-reload
     echo "Removed. Start the server by hand again with:  cd $DIR && sudo python3 vpn_server.py"
     exit 0
@@ -52,6 +53,15 @@ if [ -x "$DIR/.venv/bin/python" ]; then
     systemctl enable --now capstone-dashboard
 else
     echo "Dashboard skipped: no venv. Create it with:  python3 -m venv $DIR/.venv && $DIR/.venv/bin/pip install flask==3.1.3"
+fi
+
+# ML worker: only when the venv can load scikit-learn and the trained model is here.
+if [ -x "$DIR/.venv/bin/python" ] && "$DIR/.venv/bin/python" -c "import sklearn, pandas, joblib" 2>/dev/null         && [ -f "$DIR/ml/anomaly_model.pkl" ]; then
+    systemctl enable --now capstone-ml
+else
+    systemctl disable --now capstone-ml 2>/dev/null || true
+    echo "ML worker skipped: needs ml/anomaly_model.pkl and scikit-learn in $DIR/.venv"
+    echo "  (pip install the versions in requirements-ml.txt, the ones the model was trained with)"
 fi
 
 sleep 3

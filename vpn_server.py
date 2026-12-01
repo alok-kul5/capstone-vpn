@@ -52,6 +52,9 @@ Threads
   * telemetry thread - parses headers and computes payload entropy off the data
                        path, then pushes telemetry dicts (AGENTS.md contract #2)
                        into a bounded queue.Queue for ML ingestion.
+  * ml-flows thread  - drains that queue into per-flow features (ml_flows.py)
+                       and sends them once a second to ml_worker.py on
+                       127.0.0.1:5599, which runs the model. Never blocks.
 
 Security (protocol v2: see handshake.py for the full design)
 ------------------------------------------------------------
@@ -100,6 +103,7 @@ from pathlib import Path
 
 import crypto_utils as cu
 import handshake as hs
+import ml_flows
 from peers import ENROLL_REPLAYED, Enroller, Peer, PeerRegistry
 from security_log import SecurityLog
 
@@ -440,6 +444,7 @@ def parse_packet(ts: float, direction: str, pkt: bytes) -> dict | None:
         "sport": sport,
         "dport": dport,
         "tcp_flags": tcp_flags,
+        "ttl": pkt[8],
         "entropy": round(shannon_entropy(pkt[payload_off:]), 4),
         "direction": direction,
     }
@@ -973,6 +978,7 @@ class VPNServer:
     def __init__(self, sock: socket.socket, tun_fd: int, static_key, peers: PeerRegistry,
                  tunnel_iface: ipaddress.IPv4Interface,
                  telemetry: TelemetryWorker | None = None,
+                 flows: "ml_flows.FlowExporter | None" = None,
                  status_path: Path | None = None,
                  security_log: SecurityLog | None = None,
                  client_timeout: float = 60.0,
@@ -991,6 +997,7 @@ class VPNServer:
         self.peers = peers
         self.tunnel_iface = tunnel_iface
         self.telemetry = telemetry
+        self.flows = flows
         self.status_path = status_path
         self.seclog = security_log or SecurityLog(None)
         self.client_timeout = client_timeout
@@ -1432,6 +1439,8 @@ class VPNServer:
                 "ml_queue_depth": self.telemetry.out.qsize() if self.telemetry.out else 0,
                 "ml_queue_dropped": self.telemetry.dropped_out,
             }
+            if self.flows is not None:
+                tel.update(self.flows.stats())
 
         def session_info(s: hs.Session | None) -> dict | None:
             if s is None:
@@ -1528,6 +1537,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--telemetry-mode", choices=["thread", "process"], default="process",
                    help="run packet parsing/entropy in a separate process (default; measured "
                         "+41%% sustained throughput at 1420 B on a Pi 3) or in a thread (fallback)")
+    p.add_argument("--ml-port", type=int, default=ml_flows.DEFAULT_PORT,
+                   help="send flow features to ml_worker.py on 127.0.0.1:PORT (0 = off)")
     p.add_argument("-v", "--verbose", action="store_true")
     p.add_argument("--selftest", action="store_true", help="run unit tests and exit")
     return p.parse_args(argv)
@@ -1564,6 +1575,7 @@ def main(argv: list[str] | None = None) -> int:
     sock: socket.socket | None = None
     telemetry: TelemetryWorker | None = None
     dns: DNSForwarder | None = None
+    flows: ml_flows.FlowExporter | None = None
     server: VPNServer | None = None
     seclog = SecurityLog(args.security_log)
 
@@ -1591,8 +1603,8 @@ def main(argv: list[str] | None = None) -> int:
         log.info("Listening on udp://%s:%d", args.listen, args.port)
 
         args.status_file.parent.mkdir(parents=True, exist_ok=True)
-        # Integration point for ML ingestion: the inference thread
-        # (feature_extractor.processflow + model_pipeline) will consume this queue.
+        # ML ingestion: FlowExporter drains this queue, builds UNSW-style flow
+        # features (ml_flows.py) and sends them to ml_worker.py over local UDP.
         telemetry_queue: queue.Queue = queue.Queue(maxsize=TELEMETRY_QUEUE_SIZE)
         worker_cls = ProcessTelemetryWorker if args.telemetry_mode == "process" else TelemetryWorker
         telemetry = worker_cls(telemetry_queue, args.telemetry_log)
@@ -1600,10 +1612,14 @@ def main(argv: list[str] | None = None) -> int:
         log.info("Telemetry worker: %s", args.telemetry_mode)
         if args.telemetry_log:
             log.info("Telemetry log: %s", args.telemetry_log)
+        if args.ml_port:
+            flows = ml_flows.FlowExporter(telemetry_queue, port=args.ml_port)
+            flows.start()
+            log.info("ML flow export: udp://127.0.0.1:%d (ml_worker.py)", args.ml_port)
 
         server = VPNServer(
             sock, tun.fd, static, peers, tunnel_iface,
-            telemetry=telemetry, status_path=args.status_file, security_log=seclog,
+            telemetry=telemetry, flows=flows, status_path=args.status_file, security_log=seclog,
             state_path=args.status_file.parent / "peer_state.json",
             client_timeout=args.client_timeout,
             enroller=None if args.no_enroll else Enroller(args.peers, args.users),
@@ -1643,6 +1659,8 @@ def main(argv: list[str] | None = None) -> int:
         seclog.close()
         if dns is not None:
             dns.stop()
+        if flows is not None:
+            flows.stop()
         if telemetry is not None:
             telemetry.stop()
         if sock is not None:
@@ -1863,7 +1881,7 @@ time.sleep(60)
             self.assertEqual(rec["entropy"], 0.0)        # payload "AAAA"
             self.assertEqual(rec["length"], 20 + 20 + 4)
             self.assertEqual(set(rec), {"ts", "src", "dst", "proto", "length", "sport",
-                                        "dport", "tcp_flags", "entropy", "direction"})
+                                        "dport", "tcp_flags", "ttl", "entropy", "direction"})
 
         def test_udp_and_icmp_records(self):
             udp = struct.pack("!HHHH", 5353, 53, 12, 0) + b"abcd"
