@@ -182,24 +182,32 @@ const Board: React.FC<{ x: number; y: number; s?: number; color?: string }> = ({
 );
 
 const TUBE = samplePath([[490, 640, 760, 640, 760, 600, 960, 600], [960, 600, 1160, 600, 1160, 640, 1430, 640]]);
-const TUBE_D = toD(TUBE.pts);
+/** The part of a sampled path between fractions u0 and u1 of its length. */
+const subPath = (p: Path, u0: number, u1: number): Pt[] => {
+  if (u1 - u0 < 0.002) return [pointAt(p, u0), pointAt(p, u0 + 0.002)];
+  const d0 = u0 * p.total, d1 = u1 * p.total;
+  return [pointAt(p, u0), ...p.pts.filter((_, i) => p.len[i] > d0 && p.len[i] < d1), pointAt(p, u1)];
+};
 
 const Tunnel: React.FC = () => {
   const f = useCurrentFrame();
   const t = f / 60;
   const a = bar(S.riser);
-  // the point from "From scratch." stretches out to both ends
-  const stretch = prog(f, a, a + 34, ease.out);
-  const lift = prog(f, a, a + 34, ease.inOut);
-  const ends = prog(f, a + 22, a + 40);
+  // the point from "From scratch." splits in two; each half draws the tube behind it on its way out
+  const open = prog(f, a, a + 40, ease.inOut);
+  const lift = prog(f, a, a + 40, ease.inOut);
+  const ends = prog(f, a + 34, a + 50, ease.out);
   const glow = prog(f, at(S.riser, 2), bar(S.drop));
   const chips = ["X25519", "ChaCha20-Poly1305", "HKDF-SHA256"];
   // the last two beats: the tube pulls into one bright point, which the drop opens into the sun
   const col = prog(f, at(S.riser, 6), bar(S.drop), ease.in);
   const fade = 1 - prog(f, at(S.riser, 6), at(S.riser, 7.2));
   const core = prog(f, at(S.riser, 6.5), bar(S.drop), ease.in);
-  const sx = Math.max(0.006, stretch * (1 - 0.985 * col));
-  const sy = 1;
+  // drawn span of the tube: opens from the centre, and at the end draws back into it (no squashing)
+  const half = 0.5 * open * (1 - col);
+  const u0 = 0.5 - half, u1 = 0.5 + half;
+  const D = toD(subPath(TUBE, u0, u1));
+  const [hx0, hy0] = pointAt(TUBE, u0), [hx1, hy1] = pointAt(TUBE, u1);
   const cy = 660 + (620 - 660) * lift - 80 * col;
   return (
     <AbsoluteFill>
@@ -211,19 +219,20 @@ const Tunnel: React.FC = () => {
             <stop offset="1" stopColor="#ff9330" stopOpacity="0" />
           </radialGradient>
         </defs>
-        <g transform={`translate(960 ${cy}) scale(${sx} ${sy}) translate(-960 -620)`}>
+        <g transform={`translate(0 ${(cy - 620).toFixed(2)})`}>
           {/* outer bloom */}
-          <path d={TUBE_D} fill="none" stroke={C.orange} strokeOpacity={0.1 + glow * 0.12} strokeWidth={110} strokeLinecap="round" style={{ filter: "blur(22px)" }} />
+          <path d={D} fill="none" stroke={C.orange} strokeOpacity={0.1 + glow * 0.12} strokeWidth={110} strokeLinecap="round" style={{ filter: "blur(22px)" }} />
           {/* the tube: two fine gold walls around a dark core */}
-          <path d={TUBE_D} fill="none" stroke="rgba(255,212,81,.7)" strokeWidth={50} strokeLinecap="round" />
-          <path d={TUBE_D} fill="none" stroke="#0f1a33" strokeWidth={46} strokeLinecap="round" />
-          <path d={TUBE_D} fill="none" stroke={C.orange} strokeOpacity={0.12 + glow * 0.1} strokeWidth={46} strokeLinecap="round" />
+          <path d={D} fill="none" stroke="rgba(255,212,81,.7)" strokeWidth={50} strokeLinecap="round" />
+          <path d={D} fill="none" stroke="#0f1a33" strokeWidth={46} strokeLinecap="round" />
+          <path d={D} fill="none" stroke={C.orange} strokeOpacity={0.12 + glow * 0.1} strokeWidth={46} strokeLinecap="round" />
           {/* light running through it */}
-          <path d={TUBE_D} fill="none" stroke="#ffd98a" strokeOpacity={0.55} strokeWidth={14} strokeLinecap="round"
+          <path d={D} fill="none" stroke="#ffd98a" strokeOpacity={0.55} strokeWidth={14} strokeLinecap="round"
             strokeDasharray="90 300" strokeDashoffset={-t * 520} style={{ filter: "blur(4px)" }} />
           {/* sealed packets travelling inside */}
           {[0, 1, 2, 3].map((k) => {
             const u = (t * 0.32 + k / 4) % 1;
+            if (u < u0 + 0.03 || u > u1 - 0.03) return null; // only inside the drawn part
             const [x, y] = pointAt(TUBE, u);
             const o = Math.min(1, u * 10, (1 - u) * 10);
             return (
@@ -234,11 +243,15 @@ const Tunnel: React.FC = () => {
               </g>
             );
           })}
+          {/* the two bright heads drawing the tube (outward at the start, inward at the end) */}
+          {[[hx0, hy0], [hx1, hy1]].map(([x, y], k) => {
+            const o = Math.max(1 - prog(f, a + 36, a + 50), prog(f, at(S.riser, 6), at(S.riser, 6.4))) * (col > 0.97 ? 0 : 1);
+            return o > 0 ? <circle key={k} cx={x} cy={y} r={10} fill="#fff3cf" opacity={o} style={{ filter: "drop-shadow(0 0 16px #ffb43a)" }} /> : null;
+          })}
         </g>
-        <g opacity={ends * fade}>
-          <Laptop x={360} y={640} />
-          <Board x={1560} y={640} />
-        </g>
+        {/* each end blooms into its device as the head arrives */}
+        <g opacity={ends * fade} transform={`translate(360 640) scale(${0.82 + 0.18 * ends}) translate(-360 -640)`}><Laptop x={360} y={640} /></g>
+        <g opacity={ends * fade} transform={`translate(1560 640) scale(${0.82 + 0.18 * ends}) translate(-1560 -640)`}><Board x={1560} y={640} /></g>
         <circle cx={960} cy={540} r={20 + core * 150} fill="url(#core)" opacity={core} />
       </svg>
       <Mono style={{ position: "absolute", left: 220, width: 280, top: 720, textAlign: "center", color: C.nv2, fontSize: 26, opacity: ends * fade }}>your device</Mono>
@@ -266,8 +279,10 @@ const Reveal: React.FC = () => {
   // the point the tunnel collapsed into opens out into the sun
   const grow = prog(f, d - 2, d + 48);
   const t = f / 60;
-  const mark = prog(f, d + 2, d + 24);
-  const name = envelope(f, d + 4, bar(S.shake), 16);
+  const rise = prog(f, d + 2, d + 22, ease.out); // tile grows out of the sun's core, centred
+  const slide = prog(f, d + 22, d + 50, ease.inOut); // then moves to its place beside the name
+  const reveal = prog(f, d + 22, d + 54, ease.inOut); // the name slides out from behind the tile
+  const out = 1 - prog(f, bar(S.shake) - 10, bar(S.shake));
   const tag = envelope(f, at(S.drop, 2), bar(S.shake), 14);
   return (
     <AbsoluteFill>
@@ -276,9 +291,13 @@ const Reveal: React.FC = () => {
         <Orb cx={960} cy={540} r={Math.max(4, 300 * grow)} t={t * 1.4} glow={0.9} />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 34 }}>
-        <div style={{ opacity: Math.min(1, mark * 2.5) }}><Mark size={150} draw={mark} glow={18} /></div>
-        <div style={{ fontFamily: F.display, fontWeight: 700, fontSize: 150, letterSpacing: "-0.04em", color: C.navy1,
-          opacity: name.v, filter: `blur(${name.blur}px)` }}>CapstoneVPN</div>
+        <div style={{ position: "relative", zIndex: 2, transform: `translateX(${(465 * (1 - slide)).toFixed(2)}px) scale(${rise})`, opacity: Math.min(1, rise * 3) }}>
+          <Mark size={150} draw={prog(f, d + 6, d + 34)} glow={18} />
+        </div>
+        {/* the name travels with the tile and slides out from behind it; the clip keeps it right of the tile */}
+        <div style={{ fontFamily: F.display, fontWeight: 700, fontSize: 150, letterSpacing: "-0.04em", color: C.navy1, opacity: out,
+          transform: `translateX(${(465 * (1 - slide) - 930 * (1 - reveal)).toFixed(2)}px)`,
+          clipPath: `inset(-20% 0 -20% ${(930 * (1 - reveal)).toFixed(2)}px)` }}>CapstoneVPN</div>
       </div>
       <div style={{ position: "absolute", top: 690, left: 0, right: 0, textAlign: "center", fontFamily: F.body, fontWeight: 500, fontSize: 38,
         color: C.navy2, opacity: tag.v, filter: `blur(${tag.blur}px)`, transform: `translateY(${Math.round(tag.rise)}px)` }}>
@@ -463,7 +482,7 @@ const CardSub: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 const Guard: React.FC = () => {
   const f = useCurrentFrame();
   const a = bar(S.guard), b = bar(S.app);
-  const c2 = at(S.guard, 1), c1 = at(S.guard, 3), c3 = at(S.guard, 5);
+  const c2 = at(S.guard, 0.75), c1 = at(S.guard, 1.75), c3 = at(S.guard, 2.75);
   const tog = prog(f, c1 + 14, c1 + 24);
   const W = 500, H = 470, Y = 330;
   const spark = Array.from({ length: 28 }, (_, i) => 70 - 18 * Math.sin(i * 0.9) * (0.6 + rnd(`sp${i}`) * 0.5) - (i === 19 ? 46 : 0));
@@ -508,7 +527,7 @@ const AppHome: React.FC<{ w: number; h: number; on: number; secs: number; t: num
         <Mark size={34 * scale} />
         <span style={{ fontFamily: F.display, fontWeight: 700, fontSize: 21 * scale, color: C.ink1 }}>CapstoneVPN</span>
       </div>
-      <div style={{ position: "absolute", left: 16 * scale, right: 16 * scale, top: 66 * scale, height: h - 190 * scale, borderRadius: 30 * scale,
+      <div style={{ position: "absolute", left: 16 * scale, right: 16 * scale, top: 66 * scale, height: h - 210 * scale, borderRadius: 30 * scale,
         background: `linear-gradient(180deg, ${C.navy2}, ${C.navy0})`, overflow: "hidden" }}>
         <div style={{ position: "absolute", top: 22 * scale, left: 0, right: 0, textAlign: "center", fontFamily: F.ui, fontSize: 14 * scale, fontWeight: 600, color: C.nv2 }}>
           {on > 0.5 ? "Connected for" : "Not connected"}
@@ -516,24 +535,24 @@ const AppHome: React.FC<{ w: number; h: number; on: number; secs: number; t: num
         <div style={{ position: "absolute", top: 42 * scale, left: 0, right: 0, textAlign: "center", fontFamily: F.display, fontWeight: 700, fontSize: 40 * scale, color: "#fff", fontVariantNumeric: "tabular-nums" }}>
           00:00:{String(secs).padStart(2, "0")}
         </div>
-        <svg width={w - 32 * scale} height={h - 190 * scale} style={{ position: "absolute" }}>
+        <svg width={w - 32 * scale} height={h - 210 * scale} style={{ position: "absolute" }}>
           <OrbDefs />
           {on > 0.02 ? (
-            <g transform={`translate(${(w - 32 * scale) / 2} ${(h - 190 * scale) / 2 + 44 * scale}) scale(${0.4 + 0.6 * on}) translate(${-(w - 32 * scale) / 2} ${-((h - 190 * scale) / 2 + 44 * scale)})`}>
-              <Orb cx={(w - 32 * scale) / 2} cy={(h - 190 * scale) / 2 + 44 * scale} r={r} t={t * 1.6} glow={on} />
+            <g transform={`translate(${(w - 32 * scale) / 2} ${(h - 210 * scale) / 2 + 44 * scale}) scale(${0.4 + 0.6 * on}) translate(${-(w - 32 * scale) / 2} ${-((h - 210 * scale) / 2 + 44 * scale)})`}>
+              <Orb cx={(w - 32 * scale) / 2} cy={(h - 210 * scale) / 2 + 44 * scale} r={r} t={t * 1.6} glow={on} />
             </g>
           ) : (
-            <circle cx={(w - 32 * scale) / 2} cy={(h - 190 * scale) / 2 + 44 * scale} r={r * 0.75} fill={C.navy3} />
+            <circle cx={(w - 32 * scale) / 2} cy={(h - 210 * scale) / 2 + 44 * scale} r={r * 0.75} fill={C.navy3} />
           )}
-          <circle cx={(w - 32 * scale) / 2} cy={(h - 190 * scale) / 2 + 44 * scale} r={r * 0.44} fill="#fff" opacity={0.95} />
+          <circle cx={(w - 32 * scale) / 2} cy={(h - 210 * scale) / 2 + 44 * scale} r={r * 0.44} fill="#fff" opacity={0.95} />
         </svg>
-        <div style={{ position: "absolute", left: 0, right: 0, top: (h - 190 * scale) / 2 + 14 * scale, textAlign: "center" }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: (h - 210 * scale) / 2 + 14 * scale, textAlign: "center" }}>
           <div style={{ fontFamily: F.display, fontWeight: 700, fontSize: 40 * scale, color: C.navy1, lineHeight: 1 }}>{on > 0.5 ? "19.6" : "—"}</div>
           <div style={{ fontFamily: F.ui, fontWeight: 700, fontSize: 13 * scale, color: C.ink2 }}>Mb/s</div>
         </div>
       </div>
       {/* the app's chunky pill, centred on the hero card's bottom edge */}
-      <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: 97 * scale, height: 54 * scale, width: Math.min(w * 0.62, 300 * scale),
+      <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: 68 * scale, height: 54 * scale, width: Math.min(w * 0.62, 300 * scale),
         display: "flex", alignItems: "center", justifyContent: "center", gap: 10 * scale, borderRadius: 999,
         background: `linear-gradient(180deg, #fffdf8, ${C.cream1})`, fontFamily: F.display, fontWeight: 700, fontSize: 21 * scale, color: C.orangeDeep,
         boxShadow: `0 ${10 * scale}px ${22 * scale}px -${10 * scale}px rgba(120,50,0,.65), inset 0 -${3 * scale}px 0 rgba(220,150,80,.25)`, whiteSpace: "nowrap" }}>
@@ -563,12 +582,12 @@ const AppShot: React.FC = () => {
   // cursor glides to the laptop's Connect button and taps on the beat
   // after the tap the cursor slides off the button so it never sits on the label
   const cx = interpolate(f, [a + 6, click - 4, click + 12, click + 44], [1100, 655, 655, 1010], { ...clamp, easing: ease.inOut });
-  const cy = interpolate(f, [a + 6, click - 4, click + 12, click + 44], [1000, 750, 750, 900], { ...clamp, easing: ease.inOut });
+  const cy = interpolate(f, [a + 6, click - 4, click + 12, click + 44], [1000, 784, 784, 930], { ...clamp, easing: ease.inOut });
   const press = 1 - 0.18 * Math.max(0, 1 - Math.abs(f - click) / 6);
   // the shot leaves by flying into the laptop's orb, which becomes the end card's sun
   const dive = diveAt(f);
   return (
-    <AbsoluteFill style={{ transformOrigin: "660px 598.75px", transform: `scale(${1 + dive * 9})` }}>
+    <AbsoluteFill style={{ transformOrigin: "660px 586.25px", transform: `scale(${1 + dive * 9})` }}>
       <Caption text="One *tap.*" start={a + 2} out={b - 14} y={70} size={70} dark />
       {/* Windows laptop window: the hero card grows into it, then its content fades in */}
       <div style={{ position: "absolute", left: 230, top: 210, width: 860, height: 700, borderRadius: 22, overflow: "hidden", background: C.cream0,
@@ -594,7 +613,7 @@ const AppShot: React.FC = () => {
         <path d="M3 2l7.5 19 2.6-7.7L21 10.6z" fill={C.navy1} stroke="#fff" strokeWidth={1.4} strokeLinejoin="round" />
       </svg>
       {f >= click && f < click + 24 && (
-        <div style={{ position: "absolute", left: 660 - 60 * prog(f, click, click + 24), top: 755 - 60 * prog(f, click, click + 24), width: 120 * prog(f, click, click + 24), height: 120 * prog(f, click, click + 24),
+        <div style={{ position: "absolute", left: 660 - 60 * prog(f, click, click + 24), top: 791 - 60 * prog(f, click, click + 24), width: 120 * prog(f, click, click + 24), height: 120 * prog(f, click, click + 24),
           borderRadius: "50%", border: `3px solid ${C.orange}`, opacity: 1 - prog(f, click, click + 24) }} />
       )}
     </AbsoluteFill>
@@ -617,7 +636,7 @@ const EndCard: React.FC = () => {
         <OrbDefs />
         {/* fades in over the app's zooming orb at the same size, then settles onto the horizon */}
         <g opacity={prog(f, a - 14, a)}>
-          <Orb cx={interpolate(prog(f, a, a + 46, ease.inOut), [0, 1], [660, 960])} cy={interpolate(prog(f, a, a + 46, ease.inOut), [0, 1], [598.75, 1180])}
+          <Orb cx={interpolate(prog(f, a, a + 46, ease.inOut), [0, 1], [660, 960])} cy={interpolate(prog(f, a, a + 46, ease.inOut), [0, 1], [586.25, 1180])}
             r={f < a ? 120 * (1 + 9 * diveAt(f)) : interpolate(prog(f, a, a + 46, ease.inOut), [0, 1], [1200, 420])} t={t * 1.6} glow={interpolate(prog(f, a, a + 46), [0, 1], [1, 0.7])} />
         </g>
       </svg>

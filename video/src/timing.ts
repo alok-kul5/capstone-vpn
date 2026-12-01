@@ -12,9 +12,9 @@ export const bar = (n: number) => Math.round(n * BAR);
 export const at = (n: number, b = 0) => Math.round(n * BAR + b * BEAT);
 
 export const SONG_START_S = 162.84; // song bar 84
-export const FILM_BARS = 21;
+export const FILM_BARS = 22;
 export const TAIL = Math.round(2.4 * FPS);
-export const DURATION = bar(FILM_BARS) + TAIL; // ~43 s
+export const DURATION = bar(FILM_BARS) + TAIL; // ~45 s
 
 // Scene boundaries (film bars)
 export const S = {
@@ -28,6 +28,6 @@ export const S = {
   keys: 11.5, // rekey every 2 minutes
   seal: 13.5, // sealed, replays refused
   guard: 15.5, // kill switch, DNS, ML
-  app: 17.5, // the app
-  end: 19.5, // available now
+  app: 18.5, // the app (the guard rails get three bars so all three cards can be read)
+  end: 20.5, // available now
 } as const;
