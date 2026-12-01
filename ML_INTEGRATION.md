@@ -4,9 +4,17 @@ How Track B (ML, Manya) plugs into the running VPN (Track A, Alok).
 The full interface contracts are in [`.agents/AGENTS.md`](.agents/AGENTS.md) (#2 telemetry, #3 features, #4 model).
 
 ```
-vpn_server.py ──telemetry dicts──▶ queue ──▶ inference thread ──▶ runtime/alerts.jsonl ──▶ dashboard.py
-                                               │  processflow()        (Alok adds this)
-                                               └─ model.predict()      (Manya's files)
+vpn_server.py            telemetry dicts, one per packet
+   │
+   ▼
+bounded queue
+   │
+   ▼
+inference thread         (Alok adds this)
+   │  processflow()      (Manya: feature_extractor.py)
+   │  model.predict()    (Manya: model_pipeline.py + model.pkl)
+   ▼
+runtime/alerts.jsonl ──▶ dashboard.py
 ```
 
 ## 1. What Manya delivers
