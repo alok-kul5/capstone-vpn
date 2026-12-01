@@ -53,3 +53,12 @@ android/build/
 android/app/build/
 android/.buildpython/
 android/local.properties
+
+# Databases & local data
+*.db
+data/*.csv
+data/*.pcap
+
+# Trained ML models & Windows metadata
+*.pkl
+*:Zone.Identifier
