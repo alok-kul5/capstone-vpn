@@ -20,8 +20,9 @@ the samples in 16-bit. The dive into the laptop's orb, the fastest move in the f
 spliced in. Banding is removed at encode time (deband in 16-bit, then 8-bit with error-diffusion dither); no grain.
 
 ```
-npx remotion render src/index.ts Launch work/sub4.mp4 --scale=2 --props='{"audio":false,"sub":4}' --muted --crf=8 --x264-preset=veryfast --pixel-format=yuv444p --image-format=png
+npx remotion render src/index.ts Launch work/sub4.mp4 --scale=2 --frames=0-9343 --props='{"audio":false,"sub":4}' --muted --crf=8 --x264-preset=veryfast --pixel-format=yuv444p --image-format=png
 npx remotion render src/index.ts Launch work/dive16.mp4 --scale=2 --frames=37376-38175 --props='{"audio":false,"sub":16}' --muted --crf=8 --x264-preset=veryfast --pixel-format=yuv444p --image-format=png
+npx remotion render src/index.ts Launch work/tail4.mp4 --scale=2 --frames=9544-10795 --props='{"audio":false,"sub":4}' --muted --crf=8 --x264-preset=veryfast --pixel-format=yuv444p --image-format=png
 sh scripts/finish.sh                          # average, splice, deband, encode, mux → out/capstonevpn-launch-4k.mp4 + 1080p copy
 ```
 

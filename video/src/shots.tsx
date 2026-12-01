@@ -679,7 +679,7 @@ const AppHome: React.FC<{ w: number; h: number; on: number; secs: number; t: num
               <Orb cx={ocx} cy={ocy} r={r} t={t * 1.6} glow={on} />
             </g>
           )}
-          <circle cx={ocx} cy={ocy} r={r * 0.44} fill="#fff" opacity={0.95} />
+          <circle cx={ocx} cy={ocy} r={r * 0.44} fill="#fff" opacity={0.95 * readout} />
         </svg>
         <div style={{ position: "absolute", left: 0, right: 0, top: ch / 2 + 14 * scale, textAlign: "center", opacity: readout }}>
           <div style={{ fontFamily: F.display, fontWeight: 700, fontSize: 40 * scale, color: C.navy1, lineHeight: 1 }}>{on > 0.5 ? "19.6" : "—"}</div>
@@ -758,7 +758,7 @@ const AppShot: React.FC = () => {
 };
 
 /* ----------------------------------------------------------------------------
-   12. End card: out of the orb's light, the sun opens behind the app's tile
+   12. End card: the orb pulls back out into the sun on the horizon
    ------------------------------------------------------------------------- */
 const WinGlyph: React.FC<{ s: number; color: string }> = ({ s, color }) => (
   <svg width={s} height={s} viewBox="0 0 24 24">
@@ -788,46 +788,50 @@ const EndCard: React.FC = () => {
   const f = useFrame();
   const a = bar(S.end);
   const t = f / 60;
-  const bg = prog(f, a - 8, a, ease.sym);
-  const sun = prog(f, a + 2, a + 44, ease.out);
-  const tile = prog(f, a + 14, a + 40, ease.out);
-  const push = 1 + 0.035 * prog(f, a, a + 330, (x: number) => x); // a slow push-in, so the card never stands still
-  const name = "CapstoneVPN".split("");
-  const n0 = at(S.end, 1.5);
+  // the orb the dive went into pulls back out and settles as the sun on the horizon (log-even zoom, no jump)
+  const q = prog(f, a, a + 54, ease.inOut);
+  const r = f < a ? 120 * diveZ(f) : Math.exp(lerp(Math.log(120 * 40), Math.log(420), q));
+  const ocx = f < a ? 660 : lerp(660, 960, q), ocy = f < a ? 586.25 : lerp(586.25, 1180, q);
+  const push = 1 + 0.03 * prog(f, a + 20, a + 330, (x: number) => x); // a slow push-in, so the card never stands still
+  // lockup, as at the title: the tile rises, slides left, and the name slides out from behind it
+  const rise = prog(f, a + 18, a + 40, ease.out);
+  const slide = prog(f, a + 38, a + 66, ease.inOut);
+  const reveal = prog(f, a + 40, a + 70, ease.inOut);
+  const T = 130, GAP = 28, NW = NAME_W * 0.8; // tile svg, gap, name width at 120 px
+  const left = 960 - (T + GAP + NW) / 2, CY = 330;
+  const tileX = left + (960 - T / 2 - left) * (1 - slide);
+  const nameX = left + T + GAP - (NW + 110) * (1 - reveal);
   const avail = prog(f, at(S.end, 2.5), at(S.end, 2.5) + 20, ease.out);
   const credit = prog(f, at(S.end, 4.5), at(S.end, 4.5) + 26, ease.out);
-  const SY = 372; // the sun's centre
   return (
     <AbsoluteFill>
-      {/* warm white, the colour of the readout disc the dive ends in */}
-      <AbsoluteFill style={{ opacity: bg, background: `radial-gradient(circle at 50% ${SY / 10.8}%, #fff1d6 0%, ${C.cream0} 42%, ${C.cream1} 100%)` }} />
-      <AbsoluteFill style={{ transform: `scale(${push.toFixed(5)})`, transformOrigin: "50% 45%" }}>
-        <svg width="1920" height="1080" style={{ position: "absolute" }}>
-          <OrbDefs />
-          {/* soft rings off the sun on the beats, like the spark at the start of the film */}
-          {[1, 2, 3, 4].map((k) => {
-            const t0 = at(S.end, k), p = prog(f, t0, t0 + 90, ease.out);
-            return f >= t0 && p < 1 ? <circle key={k} cx={960} cy={SY} r={150 + p * 520} fill="none" stroke={C.sun3} strokeWidth={2.5} strokeOpacity={(1 - prog(f, t0, t0 + 90, ease.sym)) * 0.32} /> : null;
-          })}
-          {sun > 0.001 && <Orb cx={960} cy={SY} r={4 + 146 * sun} t={t * 1.4} glow={0.85} />}
-        </svg>
-        <div style={{ position: "absolute", left: 960 - 92, top: SY - 92, width: 184, height: 184, transform: `scale(${tile.toFixed(5)})`, opacity: Math.min(1, tile * 3) }}>
-          <Mark size={184} draw={prog(f, a + 18, a + 48, ease.inOut)} glow={10} />
+      <svg width="1920" height="1080" style={{ position: "absolute" }}>
+        <OrbDefs />
+        {/* soft rings rising off the sun on the beats, like the spark at the start of the film */}
+        {[1, 2, 3, 4].map((k) => {
+          const t0 = at(S.end, k + 0.5), p = prog(f, t0, t0 + 100, ease.out);
+          return f >= t0 && p < 1 ? <circle key={k} cx={960} cy={1180} r={430 + p * 520} fill="none" stroke="#fff3d6" strokeWidth={3} strokeOpacity={(1 - prog(f, t0, t0 + 100, ease.sym)) * 0.4} /> : null;
+        })}
+        {/* fades in over the app's orb at the same size and place, so the hand-over can't be seen */}
+        <g opacity={prog(f, a - 14, a, ease.sym)}>
+          <Orb cx={ocx} cy={ocy} r={r} t={t * 1.6} glow={lerp(1, 0.75, q)} />
+        </g>
+      </svg>
+      <AbsoluteFill style={{ transform: `scale(${push.toFixed(5)})`, transformOrigin: "50% 40%" }}>
+        {/* the name, clipped at the tile's middle so it comes out from under it */}
+        <div style={{ position: "absolute", left: tileX + T / 2, top: CY - 90, width: 1920, height: 180, overflow: "hidden" }}>
+          <div style={{ position: "absolute", left: nameX - (tileX + T / 2), top: 0, height: 180, display: "flex", alignItems: "center",
+            fontFamily: F.display, fontWeight: 700, fontSize: 120, letterSpacing: "-0.04em", color: C.navy1, whiteSpace: "nowrap" }}>CapstoneVPN</div>
         </div>
-        {/* the name rises letter by letter out of a mask */}
-        <div style={{ position: "absolute", left: 0, right: 0, top: 540, display: "flex", justifyContent: "center", overflow: "hidden", paddingBottom: 12,
-          fontFamily: F.display, fontWeight: 700, fontSize: 124, letterSpacing: "-0.04em", color: C.navy1, lineHeight: 1.1 }}>
-          {name.map((ch, i) => {
-            const p = prog(f, n0 + i * 1.6, n0 + i * 1.6 + 20, ease.out);
-            return <span key={i} style={{ display: "inline-block", transform: `translateY(${((1 - p) * 110).toFixed(3)}%)`, opacity: Math.min(1, p * 2.5) }}>{ch}</span>;
-          })}
+        <div style={{ position: "absolute", left: tileX, top: CY - T / 2, width: T, height: T, transform: `scale(${rise.toFixed(5)})`, opacity: Math.min(1, rise * 3) }}>
+          <Mark size={T} draw={prog(f, a + 22, a + 50, ease.inOut)} glow={16} />
         </div>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 730, display: "flex", justifyContent: "center", alignItems: "center", gap: 22 }}>
-          <div style={{ fontFamily: F.body, fontWeight: 500, fontSize: 34, color: C.ink2, marginRight: 6, opacity: avail, transform: `translateY(${((1 - avail) * 20).toFixed(3)}px)` }}>Available now on</div>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 470, display: "flex", justifyContent: "center", alignItems: "center", gap: 22 }}>
+          <div style={{ fontFamily: F.body, fontWeight: 500, fontSize: 36, color: C.navy1, marginRight: 6, opacity: avail, transform: `translateY(${((1 - avail) * 20).toFixed(3)}px)` }}>Available now on</div>
           <Pill at={at(S.end, 3)}><WinGlyph s={30} color={C.sun2} />Windows</Pill>
           <Pill at={at(S.end, 3.5)}><DroidGlyph s={36} color={C.sun2} eye={C.navy1} />Android</Pill>
         </div>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 920, textAlign: "center", fontFamily: F.body, fontWeight: 500, fontSize: 27, color: C.ink2,
+        <div style={{ position: "absolute", left: 0, right: 0, top: 618, textAlign: "center", fontFamily: F.body, fontWeight: 500, fontSize: 28, color: C.navy2,
           letterSpacing: "0.01em", opacity: credit, transform: `translateY(${((1 - credit) * 16).toFixed(3)}px)` }}>
           B.Tech capstone · Alok Kulkarni &amp; Manya Kapur
         </div>
@@ -864,6 +868,6 @@ export const Shots: React.FC = () => (
     <Shot a={bar(S.seal) - 6} b={bar(S.guard) + 6}><Seal /></Shot>
     <Shot a={bar(S.guard) - 4} b={bar(S.app) + 10}><Guard /></Shot>
     <Shot a={bar(S.app) - 4} b={bar(S.end) + 2}><AppShot /></Shot>
-    <Shot a={bar(S.end) - 8} b={999999}><EndCard /></Shot>
+    <Shot a={bar(S.end) - 14} b={999999}><EndCard /></Shot>
   </>
 );
