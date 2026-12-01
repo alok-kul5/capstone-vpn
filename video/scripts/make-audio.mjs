@@ -126,22 +126,25 @@ const blip = (hz = 1100) => {
 [0, 1.33, 2.66].forEach((b, i) => add(tick(1500 + i * 200), at(S.riser, 4 + b), 0.8, -0.3 + i * 0.3));
 add(blip(990), at(S.shake, 2), 1, -0.4); add(blip(1320), at(S.shake, 4), 1, 0.4);
 add(tick(1900, 0.08), at(S.shake, 6), 0.9);
-const rekeySpan = (bar(S.seal) - bar(S.keys) - 20 / 60) / 2;
-[0, 1].forEach((k) => add(tick(1300 + 400 * k, 0.07), bar(S.keys) + 10 / 60 + rekeySpan * k, 0.9));
+// same clock as Rekey in shots.tsx: the ring fills from keys + 16 frames, one rekey every (seal - t0) / 1.55
+const rekeyT0 = bar(S.keys) + 16 / 60, rekeySpan = (bar(S.seal) - rekeyT0) / 1.55;
+[0, 1].forEach((k) => add(tick(1300 + 400 * k, 0.07), rekeyT0 + rekeySpan * k, 0.9));
 for (let b = 0; b < 8; b += 1) add(blip(1100 + (b % 2) * 220), at(S.seal, b), 0.6, b % 2 ? 0.3 : -0.3);
 { // the replayed packet hits the gate: a low thud
   const n = Math.floor(0.25 * SR); const o = new Float32Array(n);
   for (let i = 0; i < n; i++) o[i] = Math.sin(2 * Math.PI * 110 * i / SR) * Math.exp(-i / (0.05 * SR)) * 0.5;
-  add(o, at(S.seal, 4) + 34 / 60, 1, 0.3);
+  add(o, at(S.seal, 4) + 30 / 60, 1, 0.3); // REPLAY_HIT
 }
-[1, 3, 5].forEach((b, i) => add(tick(1200 + i * 200, 0.06), at(S.guard, b), 1, -0.5 + i * 0.5));
+// the three cards land on beats 0.75 (middle), 1.75 (left), 2.75 (right)
+[[0.75, 0], [1.75, -0.5], [2.75, 0.5]].forEach(([b, pan], i) => add(tick(1200 + i * 200, 0.06), at(S.guard, b), 1, pan));
 add(tick(1500, 0.06), at(S.app, 3), 1.1, -0.3); // the tap on Connect
 // end chime: soft bell partials
 {
   const n = Math.floor(2.6 * SR); const o = new Float32Array(n);
   for (const [hz, g] of [[880, 0.12], [1318.5, 0.07], [1760, 0.045], [2637, 0.02]]) for (let i = 0; i < n; i++) o[i] += Math.sin(2 * Math.PI * hz * i / SR) * g * Math.exp(-i / (0.9 * SR)) * Math.min(1, i / 200);
-  add(o, at(S.end, 2), 1, 0);
+  add(o, at(S.end, 1.5), 1, 0); // as the name rises
 }
+[3, 3.5].forEach((b, i) => add(tick(1400 + i * 300, 0.05), at(S.end, b), 0.7, i ? 0.3 : -0.3)); // the two platform pills
 
 // ---- effects EQ: clear the low end for the music, take the edge off the top ----
 {

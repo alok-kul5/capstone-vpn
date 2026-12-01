@@ -2,6 +2,7 @@
 // Colours are the app's "Sunrise" tokens from ui/theme.css.
 import React from "react";
 import { interpolate, Easing, staticFile, useCurrentFrame, random } from "remotion";
+import { useFrame } from "./clock";
 import { loadFont } from "@remotion/google-fonts/InstrumentSerif";
 
 import { loadFont as loadGeist } from "@remotion/google-fonts/Geist";
@@ -39,10 +40,12 @@ export const FontFaces: React.FC = () => (
   `}</style>
 );
 
+// No curve starts faster than ~3.5x its average speed, so nothing jumps on its first frame.
 export const ease = {
-  out: Easing.bezier(0.16, 1, 0.3, 1), // expo-ish landing
-  inOut: Easing.bezier(0.65, 0, 0.35, 1),
-  in: Easing.bezier(0.55, 0, 1, 0.45),
+  out: Easing.bezier(0.28, 0.98, 0.45, 1), // quick arrival, long soft landing
+  inOut: Easing.bezier(0.45, 0, 0.12, 1), // moves: prompt start, no magnet snap at the end
+  sym: Easing.bezier(0.6, 0, 0.4, 1), // symmetric, for fades and loops
+  in: Easing.bezier(0.5, 0, 0.75, 0), // exits
 };
 
 /** 0→1 between frames a and b, clamped, eased. */
@@ -56,7 +59,7 @@ export const prog = (f: number, a: number, b: number, e = ease.out) =>
 export const envelope = (f: number, inAt: number, outAt: number, inDur = 16, outDur = 9) => {
   const i = prog(f, inAt, inAt + inDur);
   const o = prog(f, outAt - outDur, outAt, ease.in);
-  return { v: i * (1 - o), rise: (1 - i) * 26, blur: (1 - i) * 10 + o * 12, lift: o * -10 };
+  return { v: i * (1 - o), rise: (1 - i) * 26, lift: o * -10 };
 };
 
 export type Word = { t: string; at: number; accent?: boolean; color?: string };
@@ -69,22 +72,23 @@ export const Line: React.FC<{
   words: Word[]; out: number; size: number; color: string; accent: string;
   weight?: number; align?: "center" | "left"; style?: React.CSSProperties;
 }> = ({ words, out, size, color, accent, weight = 600, align = "center", style }) => {
-  const f = useCurrentFrame();
+  const f = useFrame();
+  const n = words.length;
   return (
     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: align === "center" ? "center" : "flex-start",
       gap: `0 ${size * 0.26}px`, fontFamily: F.display, fontWeight: weight, fontSize: size, lineHeight: 1.08,
       letterSpacing: "-0.03em", color, ...style }}>
       {words.map((w, i) => {
         // each word rises out of its own mask, lands exactly, and leaves upward
-        const inP = prog(f, w.at, w.at + 18);
-        const outP = prog(f, out - 10, out, ease.in);
+        const inP = prog(f, w.at, w.at + 16);
+        const o0 = out - 12 - (n - 1 - i) * 1.2; // words leave left to right, the last one exactly at `out`
+        const outP = prog(f, o0, o0 + 12, ease.in);
         const y = (1 - inP) * 105 - outP * 105;
         return (
           <span key={i} style={{ display: "inline-block", overflow: "hidden", paddingBottom: "0.14em", marginBottom: "-0.14em",
             ...(w.accent ? { fontFamily: F.serif, fontStyle: "italic", fontWeight: 400, letterSpacing: "-0.01em",
               color: w.color ?? accent, fontSize: size * 1.12, lineHeight: 0.96, paddingRight: "0.06em" } : {}) }}>
-            <span style={{ display: "inline-block", transform: `translateY(${y.toFixed(2)}%)`, opacity: Math.min(1, inP * 3) * (1 - outP),
-              filter: inP < 1 ? `blur(${((1 - inP) * 4).toFixed(2)}px)` : undefined }}>{w.t}</span>
+            <span style={{ display: "inline-block", transform: `translateY(${y.toFixed(3)}%)`, opacity: Math.min(1, inP * 3) * (1 - outP) }}>{w.t}</span>
           </span>
         );
       })}

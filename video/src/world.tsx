@@ -1,6 +1,7 @@
 // The world behind every shot: pre-dawn night until the drop, then sunrise.
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+import { AbsoluteFill, interpolate } from "remotion";
+import { useFrame } from "./clock";
 import { C, prog, ease, rnd } from "./lib";
 import { bar, S } from "./timing";
 
@@ -45,14 +46,14 @@ export const OrbDefs: React.FC = () => (
 );
 
 export const World: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useFrame();
   const t = f / 60;
   // dawn builds through the riser, the sun floods in on the drop
   const dawn = prog(f, bar(S.riser), bar(S.drop), ease.in);
   // the sunrise opens as a circle from the centre, where the tunnel collapsed
   const bloom = prog(f, bar(S.drop) - 2, bar(S.drop) + 50);
   const day = prog(f, bar(S.drop), bar(S.drop) + 40);
-  const gap = prog(f, bar(S.scratch), bar(S.scratch) + 10) * (1 - prog(f, bar(S.riser) - 6, bar(S.riser) + 8));
+  const gap = prog(f, bar(S.scratch) - 2, bar(S.scratch) + 12, ease.sym) * (1 - prog(f, bar(S.riser) - 6, bar(S.riser) + 8));
   const angle = 160 + Math.sin(t * 0.25) * 6;
   const stars = Array.from({ length: 70 }, (_, i) => {
     const x = rnd(`sx${i}`) * 1920, y = rnd(`sy${i}`) * 760;
