@@ -3,7 +3,10 @@
 Flow features for the ML model, built inside the VPN server.
 
 The model in ml/ (Manya, Track B) was trained on UNSW-NB15 flow records and expects
-one row per flow with the columns in ml/feature_columns.json:
+one row per flow. This module computes the 12 UNSW-NB15 columns below; the model
+uses the ones listed in ml/feature_columns.json (ml_worker.py picks those and
+ignores the rest). Since 2026-12-03 that is all of them except sttl/dttl, because
+our tunnel's TTLs (64/128) look nothing like the dataset's:
 
     dur spkts dpkts sbytes dbytes rate sttl dttl sload dload smean dmean
 

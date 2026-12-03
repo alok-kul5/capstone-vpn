@@ -12,10 +12,10 @@ This is the to-do list for getting the model running on the Pi. The background (
 | Dashboard `capstone-dashboard` (http://10.8.0.1:8080) | running |
 | `ml_flows.py` inside the server (builds flows, sends them to 127.0.0.1:5599) | in the code, running |
 | ML worker `capstone-ml` | **not running** |
-| `ml/anomaly_model.pkl` | **missing** on the Pi and on GitHub (`*.pkl` is ignored) |
-| `ml/feature_columns.json` | in Git, **not copied** to the Pi |
+| `ml/anomaly_model.pkl` | **on GitHub** (Git LFS, 28 MB compressed; retrained 3 Dec without `sttl`/`dttl`), **not yet copied** to the Pi |
+| `ml/feature_columns.json` | in Git (10 columns since 3 Dec), **not copied** to the Pi |
 | scikit-learn / pandas / joblib in the Pi venv | **not installed** |
-| `requirements-ml.txt` (training versions) | **doesn't exist yet** |
+| `requirements-ml.txt` (training versions) | **done**: scikit-learn 1.7.2, numpy 2.2.6, scipy 1.15.3, pandas 2.3.3, joblib 1.6.0 |
 
 The code to connect them is already written. What's missing is the trained model file, the matching library versions, and installing the service.
 
@@ -42,9 +42,11 @@ On Windows PowerShell, use `findstr /i "scikit-learn numpy pandas joblib scipy"`
 
 The first command writes `ml/anomaly_model.pkl` (the best by F1, RandomForest) and `model_comparison_results.csv`.
 
-Commit `requirements-ml.txt` and push it. **Don't commit the `.pkl`.** Send it to Alok directly (Drive or a USB stick), because it's too big for Git and is ignored anyway.
+Commit `requirements-ml.txt` and the model, and push. The model is over GitHub's 100 MB file limit, so it's stored with **Git LFS** (`.gitattributes` tracks `ml/anomaly_model.pkl` only; other `*.pkl` stay ignored). Add it with `git add -f ml/anomaly_model.pkl`. A clone without Git LFS gets a small pointer file instead of the model: run `git lfs install` before cloning, or `git lfs pull` after.
 
-Check: `requirements-ml.txt` should contain one exact `==` version per library, for example `scikit-learn==1.8.0`.
+Check: `requirements-ml.txt` should contain one exact `==` version per library, for example `scikit-learn==1.7.2`.
+
+**Done 3 Dec:** the model (retrained without `sttl`/`dttl`, see step 7) and `requirements-ml.txt` are on `main`. Checked on a laptop with those exact versions: `ml_worker.py --selftest` (6), `ml_flows.py` (7) and `pytest` pass; the worker loads the model in about 2 s with no version warnings; it scores 0.869 accuracy / 0.890 F1 on the UNSW-NB15 testing set (the RandomForest row of `model_comparison_results.csv`; the other rows are from the earlier 12-column run, see its `features` column); the worker process uses about 300 MB of RAM (the Pi has about 905 MB). All pinned versions have ready-made Pi wheels (Python 3.13, aarch64).
 
 ## Step 2 (Alok): copy everything to the Pi
 
@@ -102,7 +104,11 @@ All three should say `active`. If `capstone-ml` is skipped, the installer prints
 
 UNSW-NB15 was recorded on another network, and `sttl`/`dttl` are very strong signals in it. Over our tunnel, Windows sends TTL 128 and Linux/Android send 64. If normal Windows browsing is flagged as an attack in step 6, that's the likely cause.
 
-To fix it, either drop `sttl`/`dttl` from `LIVE_FRIENDLY_FEATURES` in `ml/preprocessing.py` and `ml/feature_columns.json` and retrain, or retrain on traffic recorded through the VPN. Then repeat steps 1 to 6.
+Confirmed 3 Dec on the 12-column model: the same normal HTTPS-like flow scores label 1 (p = 0.88) at TTL 128 or 64, and label 0 only at the dataset's TTLs (31/29). In the dataset, normal traffic has median sttl 62 / dttl 29 and attacks 254 / 0.
+
+**Fixed 3 Dec:** the RandomForest was retrained without `sttl`/`dttl` (same settings; accuracy 0.871 → 0.869). The same flow now gets the same score at any TTL. Hand-made normal flows still scored above 0.5, so the model may still flag normal tunnel traffic for other reasons; step 6 with real traffic is the real test. If it flags too much, raise `ml_worker.py --threshold` (default 0.5), or retrain on traffic recorded through the VPN.
+
+The original options were: either drop `sttl`/`dttl` from `LIVE_FRIENDLY_FEATURES` in `ml/preprocessing.py` and `ml/feature_columns.json` and retrain, or retrain on traffic recorded through the VPN. Then repeat steps 1 to 6.
 
 ## If something goes wrong
 

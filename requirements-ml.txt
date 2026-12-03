@@ -1,0 +1,16 @@
+# Libraries for the ML worker (ml_worker.py) on the Pi.
+# These are the exact versions ml/anomaly_model.pkl was trained with (Manya's
+# training venv, Python 3.10). The pickle is only guaranteed to load correctly
+# under the same scikit-learn version, so keep these pins in step with the model.
+#   Pi: ~/vpn/.venv/bin/pip install -r requirements-ml.txt
+scikit-learn==1.7.2
+numpy==2.2.6
+scipy==1.15.3
+pandas==2.3.3
+joblib==1.6.0
+# Pulled in by the libraries above; pinned to the training venv too.
+python-dateutil==2.9.0.post0
+pytz==2026.4
+tzdata==2026.4
+threadpoolctl==3.7.0
+cloudpickle==3.1.2

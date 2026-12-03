@@ -34,9 +34,12 @@ dataset and not on this network.
 ## What Manya's model expects
 
 `ml/compare_models.py` trains on the UNSW-NB15 training and testing CSVs and saves the best model by F1
-(RandomForest in `model_comparison_results.csv`) as `ml/anomaly_model.pkl`. It uses 12 per-flow columns:
+(RandomForest in `model_comparison_results.csv`) as `ml/anomaly_model.pkl`. Since 3 Dec it uses 10 per-flow columns:
 
-`dur, spkts, dpkts, sbytes, dbytes, rate, sttl, dttl, sload, dload, smean, dmean`
+`dur, spkts, dpkts, sbytes, dbytes, rate, sload, dload, smean, dmean`
+
+`sttl` and `dttl` were dropped (see the TTL note below). `ml_flows.py` still computes all 12; `ml_worker.py` only passes
+the model the columns listed in `ml/feature_columns.json`.
 
 That's different from the 14 per-second columns in the old contract #3, so the server now builds flows
 instead of per-second windows. To get `sttl` and `dttl`, the telemetry record has a new `ttl` field.
@@ -58,14 +61,21 @@ run, with the counts so far, so a flood is caught while it's happening.
 
 One thing to be aware of: UNSW-NB15 was recorded on a different network, and `sttl`/`dttl` are known to be
 very strong signals in that dataset. On our tunnel, Windows clients send TTL 128 and Linux/Android send 64.
-Manya, please check how the model reacts to that before the demo (see the test at the end).
+**Checked 3 Dec:** the 12-column model flagged an ordinary HTTPS-like flow as an attack (p = 0.88) at TTL 128 or 64,
+and as normal only at the dataset's TTLs. So the model was retrained without `sttl`/`dttl` (RandomForest only, same
+settings): test-set accuracy barely moved, and TTL no longer matters. Other UNSW-vs-tunnel differences remain, so
+normal traffic may still be flagged live: hand-made normal flows still scored above 0.5. Check with real traffic
+(step 6 of `INTEGRATE_ML_VPN.md`). If it flags too much, raise `ml_worker.py --threshold` (default 0.5) or retrain
+on traffic recorded through the VPN.
 
 ## Python and library versions
 
 The model file only loads reliably with the same scikit-learn (and numpy) version that saved it. The Python
 version matters much less: a model saved on Python 3.11 loads on 3.13 or 3.14 as long as the libraries match.
 
-- Alok's laptop `.venv` is Python 3.11.9 with scikit-learn 1.8.0, numpy 2.4.4, pandas 3.0.2, joblib 1.5.3.
+- **Pinned (3 Dec):** `requirements-ml.txt` in the repo root has the training versions: scikit-learn 1.7.2, numpy 2.2.6,
+  scipy 1.15.3, pandas 2.3.3, joblib 1.6.0 (plus their helper packages). All of them have ready-made wheels for the
+  Pi (Python 3.13, aarch64), so nothing compiles there. Use these on every machine that loads the model.
 - The Pi's venv is Python 3.13 (Debian's version).
 - The old plan to use Debian's packages (scikit-learn 1.4.2) is dropped: 1.4.2 doesn't install on Python 3.13
   or 3.14, and a newer model won't load in it.
@@ -85,8 +95,8 @@ Those exact versions then get installed in the Pi's venv.
 | File | Who | What |
 |---|---|---|
 | `ml/preprocessing.py`, `ml/compare_models.py`, `ml/classifier.py` | Manya | training and model choice |
-| `ml/feature_columns.json` | Manya | the 12 columns, in order |
-| `ml/anomaly_model.pkl` | Manya | the trained model. Not in Git (`*.pkl` is ignored), so it's copied over by hand |
+| `ml/feature_columns.json` | Manya | the 10 columns the model uses, in order |
+| `ml/anomaly_model.pkl` | Manya | the trained model. In Git via **Git LFS** (other `*.pkl` stay ignored); run `git lfs pull` if you get a small pointer file |
 | `model_comparison_results.csv` | Manya | results; the deployed model's row becomes `metrics.json` |
 | `ml_flows.py` | Alok | flow features inside the server, self-tests: `python3 ml_flows.py` |
 | `ml_worker.py` | Alok | runs the model, self-tests: `.venv/bin/python ml_worker.py --selftest` |
@@ -141,8 +151,8 @@ cd ~/vpn && .venv/bin/python ml_worker.py
 
 | Task | Who |
 |---|---|
-| Send the Python and library versions used for training, commit `requirements-ml.txt` | Manya |
-| Send `ml/anomaly_model.pkl` (it isn't on GitHub) | Manya |
+| ~~Send the Python and library versions used for training, commit `requirements-ml.txt`~~ done 3 Dec | Manya |
+| ~~Send `ml/anomaly_model.pkl`~~ on GitHub via Git LFS, 3 Dec | Manya |
 | Check the column formulas above against the UNSW CSV | Manya |
 | Install the libraries in the Pi venv, copy the files, install `capstone-ml` | Alok |
 | Test with normal browsing, the flood and the port scan; decide if the model needs retraining on VPN traffic | Alok and Manya |

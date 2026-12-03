@@ -46,6 +46,7 @@ print(f"\nBest by F1: {best}")
 # Save the winner as the deployment model, plus the feature list it expects —
 # this feature_columns.json is exactly what makes the classifier swappable later.
 best_model = joblib.load(f"ml/candidates_{best}.pkl") if best != "IsolationForest" else iso
-joblib.dump(best_model, "ml/anomaly_model.pkl")
+# compress=3: same model, a much smaller file (Git LFS storage/bandwidth, scp to the Pi).
+joblib.dump(best_model, "ml/anomaly_model.pkl", compress=3)
 json.dump(LIVE_FRIENDLY_FEATURES, open("ml/feature_columns.json", "w"))
 

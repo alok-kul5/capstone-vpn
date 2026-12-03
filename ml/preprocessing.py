@@ -1,7 +1,11 @@
 import pandas as pd
 
+# sttl/dttl are left out on purpose. In UNSW-NB15 nearly every attack has TTL 254 and
+# normal traffic ~62/29, so a model trained with them learns "TTL decides". On our
+# tunnel Windows sends TTL 128 and Linux/Android 64, which that model flagged as
+# attacks (p = 0.88 for an ordinary HTTPS flow). See INTEGRATE_ML_VPN.md, step 7.
 LIVE_FRIENDLY_FEATURES = ["dur", "spkts", "dpkts", "sbytes", "dbytes",
-                           "rate", "sttl", "dttl", "sload", "dload", "smean", "dmean"]
+                           "rate", "sload", "dload", "smean", "dmean"]
 
 def load_split(path):
     df = pd.read_csv(path)
